@@ -3,8 +3,6 @@ import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/components/live_badge.dart';
 import 'package:diapason/components/connect_devices.dart';
 import 'package:diapason/utils/device_form_factor.dart';
-import 'package:diapason/components/tv_tap.dart';
-import 'package:diapason/components/tv_now_playing_pill.dart' show tvBarFocusNode;
 import 'package:diapason/services/audio_position.dart';
 import 'dart:async';
 import 'dart:math';
@@ -42,11 +40,7 @@ import 'PlayerScreen/player_split_screen_scaffold.dart';
 import 'album_image.dart';
 
 class NowPlayingBar extends ConsumerWidget {
-  const NowPlayingBar({super.key, this.tvTop = false});
-
-  /// On a TV the one bar lives at the top of every screen (see TvNowPlayingStrip) instead of at the bottom of each
-  /// page, where a remote could not always reach it. This is that top copy.
-  final bool tvTop;
+  const NowPlayingBar({super.key});
 
   static const horizontalPadding = 8.0;
   static const albumImageSize = 70.0;
@@ -195,245 +189,240 @@ class NowPlayingBar extends ConsumerWidget {
       padding: const EdgeInsets.only(left: 12.0, bottom: 12.0, right: 12.0),
       child: Semantics.fromProperties(
         properties: SemanticsProperties(label: AppLocalizations.of(context)!.nowPlayingBarTooltip, button: true),
-        child: TvTap(
-          focusNode: tvTop ? tvBarFocusNode : null,
+        child: SimpleGestureDetector(
           onTap: () async => await openPlayerScreen(),
-          child: SimpleGestureDetector(
-            onTap: () async => await openPlayerScreen(),
-            child: Dismissible(
-              key: const Key("NowPlayingBarDismiss"),
-              direction: ref.watch(finampSettingsProvider.disableGesture)
-                  ? DismissDirection.none
-                  : DismissDirection.vertical,
-              confirmDismiss: (direction) async {
-                if (direction == DismissDirection.down) {
-                  FeedbackHelper.feedback(FeedbackType.success);
-                  await queueService.stopAndClearQueue();
-                } else {
-                  await openPlayerScreen();
-                }
-                return false;
-              },
-              dismissThresholds: const {DismissDirection.up: 0.15, DismissDirection.down: 0.7},
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: getShadow(context),
-                //TODO use a PageView instead of a Dismissible, and only wrap dynamic items (not the buttons)
-                child: Dismissible(
-                  key: const Key("NowPlayingBar"),
-                  direction: ref.watch(finampSettingsProvider.disableGesture)
-                      ? DismissDirection.none
-                      : DismissDirection.horizontal,
-                  confirmDismiss: (direction) async {
-                    if (direction == DismissDirection.endToStart) {
-                      FeedbackHelper.feedback(FeedbackType.light);
-                      await audioHandler.skipToNext();
-                    } else {
-                      FeedbackHelper.feedback(FeedbackType.light);
-                      await audioHandler.skipToPrevious(forceSkip: true);
-                    }
-                    return false;
-                  },
-                  child: Material(
-                    shadowColor: ColorScheme.of(
-                      context,
-                    ).primary.withValues(alpha: Theme.brightnessOf(context) == Brightness.light ? 0.75 : 0.3),
-                    borderRadius: BorderRadius.circular(12.0),
-                    clipBehavior: Clip.antiAlias,
-                    color: Theme.brightnessOf(context) == Brightness.dark
-                        ? IconTheme.of(context).color!.withValues(alpha: 0.1)
-                        : Theme.of(context).cardColor,
-                    elevation: 8.0,
-                    child: StreamBuilder<MediaState>(
-                      stream: mediaStateStream.where((event) => event.mediaItem != null),
-                      initialData: MediaState(
-                        audioHandler.mediaItem.valueOrNull,
-                        audioHandler.playbackState.value,
-                        audioHandler.fadeState.value,
-                      ),
-                      builder: (context, snapshot) {
-                        final MediaState mediaState = snapshot.data!;
-                        // If we have a media item and the player hasn't finished, show
-                        // the now playing bar.
-                        if (mediaState.mediaItem != null) {
-                          // Live radio: the handler's media item carries the song on air (ICY).
-                          final isLive = isLiveMediaItem(mediaState.mediaItem);
-                          final shownTitle = isLive ? mediaState.mediaItem!.title : currentTrack.item.title;
-                          final shownArtist = isLive ? mediaState.mediaItem!.artist : currentTrack.item.artist;
-                          return NowPlayingBarFace(
-                            background: remainingPartBackgroundColor,
-                            showProgressBackdrop: ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar),
-                            textColor: primaryTextColor,
-                            art: AlbumImage(
-                              placeholderBuilder: (_) => const SizedBox.shrink(),
-                              imageListenable: currentAlbumImageProvider,
-                              borderRadius: BorderRadius.zero,
+          child: Dismissible(
+            key: const Key("NowPlayingBarDismiss"),
+            direction: ref.watch(finampSettingsProvider.disableGesture)
+                ? DismissDirection.none
+                : DismissDirection.vertical,
+            confirmDismiss: (direction) async {
+              if (direction == DismissDirection.down) {
+                FeedbackHelper.feedback(FeedbackType.success);
+                await queueService.stopAndClearQueue();
+              } else {
+                await openPlayerScreen();
+              }
+              return false;
+            },
+            dismissThresholds: const {DismissDirection.up: 0.15, DismissDirection.down: 0.7},
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: getShadow(context),
+              //TODO use a PageView instead of a Dismissible, and only wrap dynamic items (not the buttons)
+              child: Dismissible(
+                key: const Key("NowPlayingBar"),
+                direction: ref.watch(finampSettingsProvider.disableGesture)
+                    ? DismissDirection.none
+                    : DismissDirection.horizontal,
+                confirmDismiss: (direction) async {
+                  if (direction == DismissDirection.endToStart) {
+                    FeedbackHelper.feedback(FeedbackType.light);
+                    await audioHandler.skipToNext();
+                  } else {
+                    FeedbackHelper.feedback(FeedbackType.light);
+                    await audioHandler.skipToPrevious(forceSkip: true);
+                  }
+                  return false;
+                },
+                child: Material(
+                  shadowColor: ColorScheme.of(
+                    context,
+                  ).primary.withValues(alpha: Theme.brightnessOf(context) == Brightness.light ? 0.75 : 0.3),
+                  borderRadius: BorderRadius.circular(12.0),
+                  clipBehavior: Clip.antiAlias,
+                  color: Theme.brightnessOf(context) == Brightness.dark
+                      ? IconTheme.of(context).color!.withValues(alpha: 0.1)
+                      : Theme.of(context).cardColor,
+                  elevation: 8.0,
+                  child: StreamBuilder<MediaState>(
+                    stream: mediaStateStream.where((event) => event.mediaItem != null),
+                    initialData: MediaState(
+                      audioHandler.mediaItem.valueOrNull,
+                      audioHandler.playbackState.value,
+                      audioHandler.fadeState.value,
+                    ),
+                    builder: (context, snapshot) {
+                      final MediaState mediaState = snapshot.data!;
+                      // If we have a media item and the player hasn't finished, show
+                      // the now playing bar.
+                      if (mediaState.mediaItem != null) {
+                        // Live radio: the handler's media item carries the song on air (ICY).
+                        final isLive = isLiveMediaItem(mediaState.mediaItem);
+                        final shownTitle = isLive ? mediaState.mediaItem!.title : currentTrack.item.title;
+                        final shownArtist = isLive ? mediaState.mediaItem!.artist : currentTrack.item.artist;
+                        return NowPlayingBarFace(
+                          background: remainingPartBackgroundColor,
+                          showProgressBackdrop: ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar),
+                          textColor: primaryTextColor,
+                          art: AlbumImage(
+                            placeholderBuilder: (_) => const SizedBox.shrink(),
+                            imageListenable: currentAlbumImageProvider,
+                            borderRadius: BorderRadius.zero,
+                          ),
+                          playButton: AudioFadeProgressVisualizerContainer(
+                            key: const Key("AlbumArtAudioFadeProgressVisualizer"),
+                            width: albumImageSize,
+                            height: albumImageSize,
+                            borderRadius: BorderRadius.only(
+                              topLeft: Radius.circular(12.0),
+                              bottomLeft: Radius.circular(12.0),
                             ),
-                            playButton: AudioFadeProgressVisualizerContainer(
-                              key: const Key("AlbumArtAudioFadeProgressVisualizer"),
-                              width: albumImageSize,
-                              height: albumImageSize,
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(12.0),
-                                bottomLeft: Radius.circular(12.0),
-                              ),
-                              child: IconButton(
-                                tooltip: AppLocalizations.of(context)!.togglePlaybackButtonTooltip,
-                                onPressed: () {
-                                  FeedbackHelper.feedback(FeedbackType.light);
-                                  unawaited(audioHandler.togglePlayback());
-                                },
-                                color: Colors.white,
-                                icon: Icon(
-                                  mediaState.playbackState.playing
-                                      ? mediaState.fadeState.fadeDirection != FadeDirection.fadeOut
-                                            ? TablerIcons.player_pause
-                                            : TablerIcons.player_play
-                                      : TablerIcons.player_play,
-                                  size: 32,
-                                ),
+                            child: IconButton(
+                              tooltip: AppLocalizations.of(context)!.togglePlaybackButtonTooltip,
+                              onPressed: () {
+                                FeedbackHelper.feedback(FeedbackType.light);
+                                unawaited(audioHandler.togglePlayback());
+                              },
+                              color: Colors.white,
+                              icon: Icon(
+                                mediaState.playbackState.playing
+                                    ? mediaState.fadeState.fadeDirection != FadeDirection.fadeOut
+                                          ? TablerIcons.player_pause
+                                          : TablerIcons.player_play
+                                    : TablerIcons.player_play,
+                                size: 32,
                               ),
                             ),
-                            progress: !ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar)
-                                ? null
-                                : StreamBuilder<Duration>(
-                                    stream: audioPosition,
-                                    initialData: audioHandler.playbackState.value.position,
-                                    builder: (context, snapshot) {
-                                      if (snapshot.hasData) {
-                                        playbackPosition = snapshot.data;
-                                        var itemLength = mediaState.mediaItem?.duration;
-                                        return FractionallySizedBox(
-                                          alignment: AlignmentDirectional.centerStart,
-                                          widthFactor: itemLength == null
-                                              ? 0
-                                              : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
-                                          child: DecoratedBox(
-                                            decoration: ShapeDecoration(
-                                              color: elapsedPartBackgroundColor,
-                                              shape: const RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.only(
-                                                  topRight: Radius.circular(12),
-                                                  bottomRight: Radius.circular(12),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      } else {
-                                        return SizedBox.shrink();
-                                      }
-                                    },
-                                  ),
-                            title: OneLineMarqueeHelper(
-                              key: ValueKey("${currentTrack.item.id}-$shownTitle"),
-                              text: shownTitle,
-                              style: TextStyle(
-                                fontSize: 16,
-                                height: 26 / 20,
-                                color: primaryTextColor,
-                                fontWeight: Theme.brightnessOf(context) == Brightness.light
-                                    ? FontWeight.w500
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                            artist: processArtist(shownArtist, context),
-                            time: [
-                              if (isLive)
-                                const LiveBadge(compact: true)
-                              else
-                                StreamBuilder<Duration>(
+                          ),
+                          progress: !ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar)
+                              ? null
+                              : StreamBuilder<Duration>(
                                   stream: audioPosition,
                                   initialData: audioHandler.playbackState.value.position,
                                   builder: (context, snapshot) {
                                     if (snapshot.hasData) {
                                       playbackPosition = snapshot.data;
-                                      final positionFullMinutes = (playbackPosition?.inMinutes ?? 0) % 60;
-                                      final positionFullHours = (playbackPosition?.inHours ?? 0);
-                                      final positionSeconds = (playbackPosition?.inSeconds ?? 0) % 60;
-                                      final durationFullHours = (mediaState.mediaItem?.duration?.inHours ?? 0);
-                                      final durationFullMinutes = (mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60;
-                                      final durationSeconds = (mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60;
-                                      return Semantics.fromProperties(
-                                        properties: SemanticsProperties(
-                                          label: context.l10n.uiSpokenPosition(
-                                            [
-                                              positionFullHours > 0 ? "$positionFullHours h" : "",
-                                              positionFullMinutes > 0 ? "$positionFullMinutes min" : "",
-                                              "$positionSeconds s",
-                                            ].join(" ").trim(),
-                                            [
-                                              durationFullHours > 0 ? "$durationFullHours h" : "",
-                                              durationFullMinutes > 0 ? "$durationFullMinutes min" : "",
-                                              "$durationSeconds s",
-                                            ].join(" ").trim(),
+                                      var itemLength = mediaState.mediaItem?.duration;
+                                      return FractionallySizedBox(
+                                        alignment: AlignmentDirectional.centerStart,
+                                        widthFactor: itemLength == null
+                                            ? 0
+                                            : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
+                                        child: DecoratedBox(
+                                          decoration: ShapeDecoration(
+                                            color: elapsedPartBackgroundColor,
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.only(
+                                                topRight: Radius.circular(12),
+                                                bottomRight: Radius.circular(12),
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                        excludeSemantics: true,
-                                        container: true,
-                                        child: Row(
-                                          children: [
-                                            Text(
-                                              printDuration(playbackPosition, leadingZeroes: false),
-                                              style: TextStyle(
-                                                fontSize: DeviceFormFactorDetector.current.isTv ? 20 : 14,
-                                                fontWeight: FontWeight.w400,
-                                                color: primaryTextColor.withValues(alpha: 0.8),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 2),
-                                            Text(
-                                              '/',
-                                              style: TextStyle(
-                                                color: primaryTextColor.withValues(alpha: 0.8),
-                                                fontSize: DeviceFormFactorDetector.current.isTv ? 20 : 14,
-                                                fontWeight: FontWeight.w400,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 2),
-                                            Text(
-                                              // '3:44',
-                                              (mediaState.mediaItem?.duration?.inHours ?? 0.0) >= 1.0
-                                                  ? "${mediaState.mediaItem?.duration?.inHours.toString()}:${((mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60).toString().padLeft(2, '0')}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}"
-                                                  : "${mediaState.mediaItem?.duration?.inMinutes.toString()}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}",
-                                              style: TextStyle(
-                                                color: primaryTextColor.withValues(alpha: 0.8),
-                                                fontSize: DeviceFormFactorDetector.current.isTv ? 20 : 14,
-                                                fontWeight: FontWeight.w400,
-                                              ),
-                                            ),
-                                          ],
                                         ),
                                       );
                                     } else {
-                                      return const SizedBox.shrink();
+                                      return SizedBox.shrink();
                                     }
                                   },
                                 ),
-                            ],
-                            trailing: [
-                              if (!DeviceFormFactorDetector.current.isTv)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4.0),
-                                  child: ConnectDeviceButton(color: primaryTextColor, size: 24),
-                                ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4.0, right: 4.0),
-                                child: AddToPlaylistButton(
-                                  item: currentTrackBaseItem,
-                                  queueItem: currentTrack,
-                                  color: primaryTextColor,
-                                  size: 28,
-                                  visualDensity: const VisualDensity(horizontal: -4),
-                                ),
+                          title: OneLineMarqueeHelper(
+                            key: ValueKey("${currentTrack.item.id}-$shownTitle"),
+                            text: shownTitle,
+                            style: TextStyle(
+                              fontSize: 16,
+                              height: 26 / 20,
+                              color: primaryTextColor,
+                              fontWeight: Theme.brightnessOf(context) == Brightness.light
+                                  ? FontWeight.w500
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          artist: processArtist(shownArtist, context),
+                          time: [
+                            if (isLive)
+                              const LiveBadge(compact: true)
+                            else
+                              StreamBuilder<Duration>(
+                                stream: audioPosition,
+                                initialData: audioHandler.playbackState.value.position,
+                                builder: (context, snapshot) {
+                                  if (snapshot.hasData) {
+                                    playbackPosition = snapshot.data;
+                                    final positionFullMinutes = (playbackPosition?.inMinutes ?? 0) % 60;
+                                    final positionFullHours = (playbackPosition?.inHours ?? 0);
+                                    final positionSeconds = (playbackPosition?.inSeconds ?? 0) % 60;
+                                    final durationFullHours = (mediaState.mediaItem?.duration?.inHours ?? 0);
+                                    final durationFullMinutes = (mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60;
+                                    final durationSeconds = (mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60;
+                                    return Semantics.fromProperties(
+                                      properties: SemanticsProperties(
+                                        label: context.l10n.uiSpokenPosition(
+                                          [
+                                            positionFullHours > 0 ? "$positionFullHours h" : "",
+                                            positionFullMinutes > 0 ? "$positionFullMinutes min" : "",
+                                            "$positionSeconds s",
+                                          ].join(" ").trim(),
+                                          [
+                                            durationFullHours > 0 ? "$durationFullHours h" : "",
+                                            durationFullMinutes > 0 ? "$durationFullMinutes min" : "",
+                                            "$durationSeconds s",
+                                          ].join(" ").trim(),
+                                        ),
+                                      ),
+                                      excludeSemantics: true,
+                                      container: true,
+                                      child: Row(
+                                        children: [
+                                          Text(
+                                            printDuration(playbackPosition, leadingZeroes: false),
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w400,
+                                              color: primaryTextColor.withValues(alpha: 0.8),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            '/',
+                                            style: TextStyle(
+                                              color: primaryTextColor.withValues(alpha: 0.8),
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w400,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            // '3:44',
+                                            (mediaState.mediaItem?.duration?.inHours ?? 0.0) >= 1.0
+                                                ? "${mediaState.mediaItem?.duration?.inHours.toString()}:${((mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60).toString().padLeft(2, '0')}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}"
+                                                : "${mediaState.mediaItem?.duration?.inMinutes.toString()}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}",
+                                            style: TextStyle(
+                                              color: primaryTextColor.withValues(alpha: 0.8),
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w400,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  } else {
+                                    return const SizedBox.shrink();
+                                  }
+                                },
                               ),
-                            ],
-                          );
-                        } else {
-                          return const SizedBox.shrink();
-                        }
-                      },
-                    ),
+                          ],
+                          trailing: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4.0),
+                              child: ConnectDeviceButton(color: primaryTextColor, size: 24),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4.0, right: 4.0),
+                              child: AddToPlaylistButton(
+                                item: currentTrackBaseItem,
+                                queueItem: currentTrack,
+                                color: primaryTextColor,
+                                size: 28,
+                                visualDensity: const VisualDensity(horizontal: -4),
+                              ),
+                            ),
+                          ],
+                        );
+                      } else {
+                        return const SizedBox.shrink();
+                      }
+                    },
                   ),
                 ),
               ),
@@ -444,7 +433,7 @@ class NowPlayingBar extends ConsumerWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, WidgetRef ref, QueueService queueService, {bool safeArea = true}) {
+  Widget _buildContent(BuildContext context, WidgetRef ref, QueueService queueService) {
     // The now playing bar must be enclosed in a SafeArea at all times so that the enclosing scaffold properly adds
     // bottom padding, even if the now playing bar itself is empty.
     final content = Column(
@@ -482,18 +471,16 @@ class NowPlayingBar extends ConsumerWidget {
         ),
       ],
     );
-    return PlayerScreenTheme(child: safeArea ? SafeArea(child: content) : content);
+    return PlayerScreenTheme(child: SafeArea(child: content));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final onTv = DeviceFormFactorDetector.current.isTv;
-    if (onTv && !tvTop) return const SizedBox.shrink();
+    // The TV's screens say what is playing in their own way.
+    if (DeviceFormFactorDetector.current.isTv) return const SizedBox.shrink();
     // Inside the desktop shell, its own player bar is already on screen.
     if (DesktopRouter.isInShell(context)) return const SizedBox.shrink();
     final queueService = GetIt.instance<QueueService>();
-
-    if (tvTop) return _buildContent(context, ref, queueService, safeArea: false);
 
     return Hero(
       tag: "nowplaying",

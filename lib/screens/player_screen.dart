@@ -1,7 +1,6 @@
 import 'package:diapason/screens/tv/ui/tv_player.dart';
 import 'package:diapason/components/connect_devices.dart';
 import 'package:diapason/utils/device_form_factor.dart';
-import 'package:diapason/components/tv_now_playing_pill.dart';
 import 'dart:async';
 import 'package:diapason/utils/platform.dart';
 import 'dart:math';
@@ -71,23 +70,21 @@ class PlayerScreen extends StatelessWidget {
 
     if (DeviceFormFactorDetector.current.isTv) return const TvPlayer();
 
-    return TvPlayerPresence(
-      child: PlayerScreenTheme(
-        child: StreamBuilder<FinampQueueInfo?>(
-          stream: queueService.getQueueStream(),
-          initialData: queueService.getQueue(),
-          builder: (context, snapshot) {
-            if (snapshot.hasData && snapshot.data!.saveState == SavedQueueState.loading) {
-              return buildLoadingScreen(context, null);
-            } else if (snapshot.hasData && snapshot.data!.saveState == SavedQueueState.failed) {
-              return buildLoadingScreen(context, queueService.retryQueueLoad);
-            } else if (snapshot.hasData && snapshot.data!.currentTrack != null) {
-              return _PlayerScreenContent(playerScreen: this);
-            } else {
-              return const SizedBox.shrink();
-            }
-          },
-        ),
+    return PlayerScreenTheme(
+      child: StreamBuilder<FinampQueueInfo?>(
+        stream: queueService.getQueueStream(),
+        initialData: queueService.getQueue(),
+        builder: (context, snapshot) {
+          if (snapshot.hasData && snapshot.data!.saveState == SavedQueueState.loading) {
+            return buildLoadingScreen(context, null);
+          } else if (snapshot.hasData && snapshot.data!.saveState == SavedQueueState.failed) {
+            return buildLoadingScreen(context, queueService.retryQueueLoad);
+          } else if (snapshot.hasData && snapshot.data!.currentTrack != null) {
+            return _PlayerScreenContent(playerScreen: this);
+          } else {
+            return const SizedBox.shrink();
+          }
+        },
       ),
     );
   }

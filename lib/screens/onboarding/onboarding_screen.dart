@@ -10,6 +10,7 @@ import 'package:diapason/screens/desktop/desktop_kit.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/screens/onboarding/onboarding_music.dart';
 import 'package:diapason/services/music_player_background_task.dart';
+import 'package:diapason/utils/device_form_factor.dart';
 import 'package:get_it/get_it.dart';
 import 'package:diapason/screens/onboarding/onboarding_steps.dart';
 import 'package:diapason/screens/onboarding/onboarding_store.dart';
@@ -170,6 +171,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       "restore" || "sidecar" => !kIsWeb,
       "tagger" => _store.sources.any((s) => s.kind == MediaSourceKind.subsonic),
       "discord" => onDesktop,
+      // A TV has no player bar to set up.
+      "controls" => !DeviceFormFactorDetector.current.isTv,
       "ytdlp" => onDesktop && _store.ytdlpSupported,
       _ => true,
     };

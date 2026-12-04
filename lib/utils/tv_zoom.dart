@@ -1,4 +1,3 @@
-import 'package:diapason/components/tv_now_playing_pill.dart';
 import 'package:diapason/utils/device_form_factor.dart';
 import 'package:flutter/material.dart';
 
@@ -75,28 +74,25 @@ class TvNative extends StatelessWidget {
   final double referenceWidth;
 
   @override
-  Widget build(BuildContext context) => TvPlayerPresence(
-    counter: tvOwnChromeScreens,
-    child: TvScope(
-      child: ZoomBox(
-        zoom: 1 / TvZoom.current,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Off a TV (tests, previews) the screens keep their natural size.
-            final scale = DeviceFormFactorDetector.current.isTv ? constraints.maxWidth / referenceWidth : 1.0;
-            final media = MediaQuery.of(context);
-            return ZoomBox(
-              zoom: scale,
-              // Artwork is requested for the pixels it really covers once scaled.
-              child: Builder(
-                builder: (context) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(devicePixelRatio: media.devicePixelRatio * scale),
-                  child: child,
-                ),
+  Widget build(BuildContext context) => TvScope(
+    child: ZoomBox(
+      zoom: 1 / TvZoom.current,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Off a TV (tests, previews) the screens keep their natural size.
+          final scale = DeviceFormFactorDetector.current.isTv ? constraints.maxWidth / referenceWidth : 1.0;
+          final media = MediaQuery.of(context);
+          return ZoomBox(
+            zoom: scale,
+            // Artwork is requested for the pixels it really covers once scaled.
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(devicePixelRatio: media.devicePixelRatio * scale),
+                child: child,
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     ),
   );

@@ -133,7 +133,6 @@ import 'package:diapason/services/tvos/appletv_audio_channel.dart';
 import 'package:diapason/services/tvos/appletv_remote.dart';
 import 'package:diapason/components/tv_focus_ring.dart';
 import 'package:diapason/components/web_unavailable.dart';
-import 'package:diapason/components/tv_now_playing_pill.dart';
 import 'package:diapason/utils/tv_zoom.dart';
 import 'package:diapason/services/tvos/tvos_path_provider.dart';
 import 'package:logging/logging.dart';
@@ -1268,14 +1267,9 @@ class FinampApp extends ConsumerWidget {
               skipTraversal: true,
               onKeyEvent: (node, event) {
                 final result = tvTextFieldKeyHandler(node, event);
-                return result == KeyEventResult.ignored ? tvBarKeyHandler(node, event) : result;
+                return result == KeyEventResult.ignored ? tvSnackbarKeyHandler(node, event) : result;
               },
-              child: Column(
-                children: [
-                  Expanded(child: child),
-                  const TvNowPlayingStrip(),
-                ],
-              ),
+              child: child,
             ),
           );
         }

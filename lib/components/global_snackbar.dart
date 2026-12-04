@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -418,4 +419,53 @@ class SnackbarOptionsMenuHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// On a TV, lets up and down reach a snackbar's action once the page has nowhere further to go, and come back.
+KeyEventResult tvSnackbarKeyHandler(FocusNode node, KeyEvent event) {
+  if (event is! KeyDownEvent) return KeyEventResult.ignored;
+  if (tvSnackbarActionFocus.context?.mounted != true) return KeyEventResult.ignored;
+  final key = event.logicalKey;
+
+  if (tvSnackbarActionFocus.hasFocus) {
+    if (key == LogicalKeyboardKey.arrowUp) {
+      _returnToPage();
+      return KeyEventResult.handled;
+    }
+    return key == LogicalKeyboardKey.arrowDown ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
+
+  final direction = switch (key) {
+    LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+    LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+    _ => null,
+  };
+  if (direction == null) return KeyEventResult.ignored;
+  final moved = FocusManager.instance.primaryFocus?.focusInDirection(direction) ?? false;
+  if (!moved) {
+    _lastPageFocus = FocusManager.instance.primaryFocus;
+    tvSnackbarActionFocus.requestFocus();
+  }
+  return KeyEventResult.handled;
+}
+
+FocusNode? _lastPageFocus;
+
+void _returnToPage() {
+  final last = _lastPageFocus;
+  _lastPageFocus = null;
+  if (last != null && last.context?.mounted == true && last.canRequestFocus) {
+    last.requestFocus();
+    return;
+  }
+  final navigatorContext = GlobalSnackbar.navigatorState?.context;
+  if (navigatorContext == null) return;
+  final scope = FocusScope.of(navigatorContext);
+  final focused = scope.focusedChild;
+  final target = focused != null && focused != tvSnackbarActionFocus
+      ? focused
+      : scope.traversalDescendants
+            .where((n) => n.canRequestFocus && !n.skipTraversal && n != tvSnackbarActionFocus)
+            .firstOrNull;
+  target?.requestFocus();
 }
