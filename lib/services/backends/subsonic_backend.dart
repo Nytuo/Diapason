@@ -15,7 +15,7 @@ import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 
-class SubsonicBackend implements MediaBackend {
+class SubsonicBackend implements MediaBackend, SimilarArtistSource {
   SubsonicBackend(this.config, {http.Client? client})
     : _map = ItemMapper(config.sourceId),
       _http = client ?? http.Client();
@@ -120,6 +120,14 @@ class SubsonicBackend implements MediaBackend {
     return _connected;
   }
 
+  /// OpenSubsonic servers list every genre; the classic API has a single one.
+  static List<String> _genreNames(Map<String, dynamic> item) {
+    final many = _list(item["genres"]).map((g) => g["name"]).whereType<String>().where((g) => g.isNotEmpty).toList();
+    if (many.isNotEmpty) return many;
+    final one = item["genre"];
+    return one is String && one.isNotEmpty ? [one] : const [];
+  }
+
   BaseItemDto _song(Map<String, dynamic> s) => _map.track(
     nativeId: s["id"].toString(),
     name: (s["title"] ?? "Unknown") as String,
@@ -140,6 +148,8 @@ class SubsonicBackend implements MediaBackend {
     channels: (s["channelCount"] as num?)?.toInt(),
     hasImage: s["coverArt"] != null,
     isFavorite: s["starred"] != null,
+    genres: _genreNames(s),
+    playCount: (s["playCount"] as num?)?.toInt() ?? 0,
   );
 
   BaseItemDto _album(Map<String, dynamic> a) => _map.album(
@@ -152,6 +162,8 @@ class SubsonicBackend implements MediaBackend {
     duration: ItemMapper.seconds(a["duration"] as num?),
     hasImage: a["coverArt"] != null,
     isFavorite: a["starred"] != null,
+    genres: _genreNames(a),
+    playCount: (a["playCount"] as num?)?.toInt() ?? 0,
   );
 
   BaseItemDto _artist(Map<String, dynamic> a) => _map.artist(
@@ -221,13 +233,26 @@ class SubsonicBackend implements MediaBackend {
 
     if (parentItem != null) return _children(parentItem, includeItemTypes);
 
-    if (searchTerm != null && searchTerm.isNotEmpty) return _search(searchTerm, includeItemTypes, limit);
+    if (searchTerm != null && searchTerm.isNotEmpty) {
+      // search3 knows nothing of playlists and genres: those lists are filtered here.
+      if (includeItemTypes == "Playlist" || includeItemTypes == "MusicGenre") {
+        final needle = searchTerm.toLowerCase();
+        final all = await _getItems(includeItemTypes: includeItemTypes);
+        return all.where((i) => (i.name ?? "").toLowerCase().contains(needle)).take(limit ?? 50).toList();
+      }
+      return _search(searchTerm, includeItemTypes, limit);
+    }
 
     final favoritesOnly = filters?.contains("IsFavorite") ?? false;
     if (favoritesOnly) return _starred(includeItemTypes);
 
     if (genreFilter != null) {
-      return _byGenre(ItemMapper.genreName(genreFilter), includeItemTypes, limit, startIndex);
+      final genre = ItemMapper.genreName(genreFilter);
+      if (includeItemTypes == "Audio" && (sortBy?.contains("Random") ?? false)) {
+        final response = await _get("getRandomSongs", {"genre": genre, "size": "${limit ?? 100}"});
+        return _list(response?["randomSongs"]?["song"]).map(_song).toList();
+      }
+      return _byGenre(genre, includeItemTypes, limit, startIndex);
     }
 
     return switch (includeItemTypes) {
@@ -448,6 +473,39 @@ class SubsonicBackend implements MediaBackend {
     return _list(response?["similarSongs2"]?["song"]).map(_song).toList();
   }
 
+  /// The server's own description of a song, with the path, size and suffix of its file.
+  Future<Map<String, dynamic>?> songDetails(String nativeId) async =>
+      (await _probe("getSong", nativeId))?["song"] as Map<String, dynamic>?;
+
+  /// Asks the server to scan its library (administrators only on most servers) and waits until it has, so what is
+  /// read afterwards is current. Gives up waiting after [timeout]; the scan goes on.
+  Future<void> rescan({
+    Duration timeout = const Duration(seconds: 60),
+    Duration poll = const Duration(seconds: 1),
+  }) async {
+    Future<Map<String, dynamic>?> status() async =>
+        (await _get("getScanStatus", const {}, true))?["scanStatus"] as Map<String, dynamic>?;
+    // Navidrome dates its last scan, which tells a finished one from one that has not begun yet.
+    final before = (await status())?["lastScan"];
+    if (await _get("startScan", const {}, true) == null) return;
+    final waited = Stopwatch()..start();
+    while (waited.elapsed < timeout) {
+      await Future<void>.delayed(poll);
+      final now = await status();
+      if (now == null || (now["scanning"] != true && (before == null || now["lastScan"] != before))) return;
+    }
+    _log.fine("${config.name} is still scanning");
+  }
+
+  @override
+  Future<List<String>> similarArtistNames(BaseItemDto item) async {
+    final artistId = item.type == "MusicArtist" ? item.id : item.artistItems?.firstOrNull?.id;
+    if (artistId == null) return const [];
+    // Empty unless the server has an agent (Last.fm) configured.
+    final response = await _get("getArtistInfo2", {"id": artistId.nativeId, "count": "20"}, true);
+    return _list(response?["artistInfo2"]?["similarArtist"]).map((a) => a["name"]).whereType<String>().toList();
+  }
+
   @override
   Future<PlayableSource> resolveStream(BaseItemDto item, {required bool transcode, String? playSessionId}) async {
     if (item.path case final stationUrl? when stationUrl.startsWith("http")) {
@@ -512,21 +570,42 @@ class SubsonicBackend implements MediaBackend {
   @override
   Map<String, String> get imageHeaders => const {};
 
+  static int? _ticksOfMillis(Object? millis) => millis == null ? null : (millis as num).round() * 10000;
+
+  /// One lyric line, with its words' timings when [cueLine] has them. The server counts them in UTF-8 bytes (the end
+  /// included); the player counts characters of the string.
+  static LyricLine _lyricLine(Map<String, dynamic> line, Map<String, dynamic>? cueLine) {
+    final text = (cueLine?["value"] ?? line["value"] ?? "") as String;
+    final bytes = utf8.encode(text);
+    int position(int byte) => utf8.decode(bytes.sublist(0, byte.clamp(0, bytes.length)), allowMalformed: true).length;
+    final cues = [
+      for (final cue in _list(cueLine?["cue"]))
+        if (cue case {"byteStart": final int from, "byteEnd": final int to, "start": final num start})
+          LyricLineCue(
+            position: position(from),
+            // Space after a word belongs to the gap after it.
+            endPosition: text.substring(0, position(to + 1)).trimRight().length,
+            start: _ticksOfMillis(start)!,
+            end: _ticksOfMillis(cue["end"]),
+          ),
+    ];
+    return LyricLine(text: text, start: _ticksOfMillis(line["start"]), cues: cues.isEmpty ? null : cues);
+  }
+
   @override
   Future<LyricDto?> getLyrics(BaseItemDto item) async {
-    final structured = await _get("getLyricsBySongId", {"id": item.id.nativeId});
-    final lyricsList = _list(structured?["lyricsList"]?["structuredLyrics"]).firstOrNull;
+    // `enhanced` adds word timings on servers that keep them (OpenSubsonic songLyrics 2); others ignore it.
+    final structured = await _get("getLyricsBySongId", {"id": item.id.nativeId, "enhanced": "true"});
+    final lyricsList = _list(
+      structured?["lyricsList"]?["structuredLyrics"],
+    ).where((l) => (l["kind"] ?? "main") == "main").firstOrNull;
     final lines = _list(lyricsList?["line"]);
     if (lines.isNotEmpty) {
+      final cueLines = _list(lyricsList?["cueLine"]);
       return LyricDto(
-        lyrics: lines
-            .map(
-              (l) => LyricLine(
-                text: (l["value"] ?? "") as String,
-                start: l["start"] == null ? null : (l["start"] as num).round() * 10000,
-              ),
-            )
-            .toList(),
+        lyrics: [
+          for (final (i, line) in lines.indexed) _lyricLine(line, cueLines.where((c) => c["index"] == i).firstOrNull),
+        ],
       );
     }
 

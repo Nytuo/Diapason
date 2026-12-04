@@ -5,6 +5,7 @@ import 'package:diapason/utils/platform.dart';
 import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
 import 'package:diapason/components/finamp_icon.dart';
+import 'package:diapason/components/HomeScreen/music_nav.dart';
 import 'package:diapason/extensions/color_extensions.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/menus/components/icon_button_with_semantics.dart';
@@ -42,6 +43,10 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
   final void Function() refreshTab;
   final HomeScreenSectionConfiguration? singleTabConfig;
 
+  /// The tabs are split into the groups of the bottom bar: only the current group's show here.
+  final bool grouped;
+  final List<MusicNavLink> links;
+
   FinampMusicScreenHeader({
     super.key,
     required this.sortedTabs,
@@ -53,6 +58,8 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
     this.onStopSearch,
     this.onUpdateSearchQuery,
     this.singleTabConfig,
+    this.grouped = false,
+    this.links = const [],
   });
 
   final finampUserHelper = GetIt.instance<FinampUserHelper>();
@@ -62,11 +69,19 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
 
   bool get backButtonInsteadOfTabs => singleTabConfig != null;
 
+  /// A group with a single page needs no row to choose from.
+  bool get _showPills {
+    final controller = tabController;
+    if (!grouped || controller == null) return false;
+    final group = MusicNavGroup.of(sortedTabs[controller.index]);
+    return links.isNotEmpty || sortedTabs.where((tab) => MusicNavGroup.of(tab) == group).length > 1;
+  }
+
   @override
   Size get preferredSize => Size.fromHeight(
     _upperToolbarHeight +
         ((Platform.isLinux || Platform.isWindows || Platform.isMacOS) ? 12.0 : 0) +
-        (backButtonInsteadOfTabs ? 0 : 42),
+        (backButtonInsteadOfTabs || (grouped && !_showPills) ? 0 : MusicNavPills.height),
   ); // Standard height
 
   @override
@@ -295,7 +310,9 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
             ),
           ),
         ),
-        if (!backButtonInsteadOfTabs)
+        if (_showPills)
+          MusicNavPills(tabs: sortedTabs, controller: tabController!, links: links)
+        else if (!backButtonInsteadOfTabs && !grouped)
           TabBar(
             controller: tabController,
             indicator: BoxDecoration(borderRadius: BorderRadius.circular(8.0), color: activeTabBackgroundColor),

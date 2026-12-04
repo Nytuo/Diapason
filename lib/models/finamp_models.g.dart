@@ -477,10 +477,10 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..lastFmApiSecret = fields[156] == null ? '' : fields[156] as String
       ..lastFmSessionKey = fields[157] == null ? '' : fields[157] as String
       ..lastFmUsername = fields[158] == null ? '' : fields[158] as String
-      ..uploaderEnabled = fields[159] == null ? false : fields[159] as bool
-      ..uploaderUrl = fields[160] == null ? '' : fields[160] as String
-      ..uploaderToken = fields[161] == null ? '' : fields[161] as String
-      ..uploaderNetworkPolicy = fields[162] == null
+      ..sidecarEnabled = fields[159] == null ? false : fields[159] as bool
+      ..sidecarUrl = fields[160] == null ? '' : fields[160] as String
+      ..sidecarToken = fields[161] == null ? '' : fields[161] as String
+      ..sidecarNetworkPolicy = fields[162] == null
           ? 'local'
           : fields[162] as String
       ..interfaceMode = fields[163] == null ? 'modern' : fields[163] as String
@@ -537,12 +537,10 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..equalizerActivePreset = fields[187] == null
           ? 'Flat'
           : fields[187] as String?
-      ..uploaderYtProxy = fields[188] == null ? true : fields[188] as bool
-      ..uploaderAllowInsecure = fields[189] == null
-          ? false
-          : fields[189] as bool
+      ..sidecarYtProxy = fields[188] == null ? true : fields[188] as bool
+      ..sidecarAllowInsecure = fields[189] == null ? false : fields[189] as bool
       ..ytdlpConfigJson = fields[190] == null ? '' : fields[190] as String
-      ..uploaderWifiOnly = fields[191] == null ? false : fields[191] as bool
+      ..sidecarWifiOnly = fields[191] == null ? false : fields[191] as bool
       ..youtubeResultCount = fields[192] == null
           ? 20
           : (fields[192] as num).toInt()
@@ -563,7 +561,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..autoRadioPreferYouTube = fields[203] == null
           ? true
           : fields[203] as bool
-      ..uploaderLocalUrl = fields[204] == null ? '' : fields[204] as String
+      ..sidecarLocalUrl = fields[204] == null ? '' : fields[204] as String
       ..watchConnectDeviceName = fields[210] == null
           ? ''
           : fields[210] as String
@@ -908,13 +906,13 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(158)
       ..write(obj.lastFmUsername)
       ..writeByte(159)
-      ..write(obj.uploaderEnabled)
+      ..write(obj.sidecarEnabled)
       ..writeByte(160)
-      ..write(obj.uploaderUrl)
+      ..write(obj.sidecarUrl)
       ..writeByte(161)
-      ..write(obj.uploaderToken)
+      ..write(obj.sidecarToken)
       ..writeByte(162)
-      ..write(obj.uploaderNetworkPolicy)
+      ..write(obj.sidecarNetworkPolicy)
       ..writeByte(163)
       ..write(obj.interfaceMode)
       ..writeByte(164)
@@ -964,13 +962,13 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(187)
       ..write(obj.equalizerActivePreset)
       ..writeByte(188)
-      ..write(obj.uploaderYtProxy)
+      ..write(obj.sidecarYtProxy)
       ..writeByte(189)
-      ..write(obj.uploaderAllowInsecure)
+      ..write(obj.sidecarAllowInsecure)
       ..writeByte(190)
       ..write(obj.ytdlpConfigJson)
       ..writeByte(191)
-      ..write(obj.uploaderWifiOnly)
+      ..write(obj.sidecarWifiOnly)
       ..writeByte(192)
       ..write(obj.youtubeResultCount)
       ..writeByte(193)
@@ -996,7 +994,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(203)
       ..write(obj.autoRadioPreferYouTube)
       ..writeByte(204)
-      ..write(obj.uploaderLocalUrl)
+      ..write(obj.sidecarLocalUrl)
       ..writeByte(210)
       ..write(obj.watchConnectDeviceName)
       ..writeByte(225)

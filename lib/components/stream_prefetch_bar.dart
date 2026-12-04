@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/services/stream_cache_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -26,7 +27,7 @@ class StreamPrefetchBar extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      prefetch.title == null ? "Caching…" : "Caching ${prefetch.title}…",
+                      prefetch.title == null ? context.l10n.uiCaching : context.l10n.uiCaching2("${prefetch.title}"),
                       style: theme.textTheme.bodySmall,
                       overflow: TextOverflow.ellipsis,
                     ),

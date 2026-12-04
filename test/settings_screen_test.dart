@@ -30,7 +30,7 @@ Future<void> pumpSettings(WidgetTester tester) async {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routes: {
-          for (final r in ['/settings/uploader', '/settings/ytdlp', '/settings/storage'])
+          for (final r in ['/settings/sidecar', '/settings/ytdlp', '/settings/storage'])
             r: (_) => Scaffold(body: Text('page $r')),
         },
         home: const SettingsScreen(),
@@ -69,11 +69,11 @@ void main() {
     }
   });
 
-  testWidgets('YouTube and the uploader are findable under Online music', (tester) async {
+  testWidgets('YouTube and the sidecar are findable under Online music', (tester) async {
     await pumpSettings(tester);
 
     expect(find.text('YouTube (yt-dlp)'), findsOneWidget);
-    expect(find.text('Uploader'), findsOneWidget);
+    expect(find.text('Sidecar'), findsOneWidget);
     expect(find.text('Scrobbling'), findsOneWidget);
   });
 
@@ -103,8 +103,8 @@ void main() {
 
       await tester.enterText(searchField, 'wifi');
       await tester.pump();
-      // "Wi-Fi only" lives inside the uploader screen; its entry is findable by that keyword.
-      expect(find.text('Uploader'), findsOneWidget);
+      // "Wi-Fi only" lives inside the sidecar screen; its entry is findable by that keyword.
+      expect(find.text('Sidecar'), findsOneWidget);
 
       await tester.enterText(searchField, 'yt-dlp');
       await tester.pump();
@@ -118,7 +118,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('YouTube (yt-dlp)'), findsOneWidget);
-      expect(find.text('Uploader'), findsOneWidget);
+      expect(find.text('Sidecar'), findsOneWidget);
       expect(find.text('Scrobbling'), findsOneWidget);
     });
 
@@ -151,7 +151,7 @@ void main() {
   group('opening a settings page', () {
     for (final (label, route) in [
       ('YouTube (yt-dlp)', '/settings/ytdlp'),
-      ('Uploader', '/settings/uploader'),
+      ('Sidecar', '/settings/sidecar'),
       ('Storage & logs', '/settings/storage'),
     ]) {
       testWidgets('$label goes to $route', (tester) async {
@@ -187,11 +187,10 @@ void main() {
   });
 
   group('Discord Rich Presence is easy to find', () {
-    testWidgets('a switch in Playback on desktop', (tester) async {
+    testWidgets('its own page among the online services on desktop', (tester) async {
       await pumpSettings(tester);
 
-      expect(find.text('Discord RPC'), findsOneWidget);
-      expect(find.byType(SwitchListTile), findsWidgets);
+      expect(find.text('Discord Rich Presence'), findsOneWidget);
     }, skip: !isDesktop);
 
     testWidgets('and findable by searching "discord"', (tester) async {
@@ -200,7 +199,7 @@ void main() {
       await tester.enterText(searchField, 'discord');
       await tester.pump();
 
-      expect(find.text('Discord RPC'), findsOneWidget);
+      expect(find.text('Discord Rich Presence'), findsOneWidget);
       expect(find.text('Equalizer'), findsNothing);
     }, skip: !isDesktop);
   });

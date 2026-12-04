@@ -34,6 +34,26 @@ void main() {
 
   tearDown(() => env.dispose());
 
+  test('word timings counted in bytes become positions in the line', () async {
+    server.lyrics['s1'] = ['Hé toi'];
+    server.lyricCues['s1'] = [
+      {
+        'index': 0,
+        'value': 'Hé toi',
+        'cue': [
+          {'start': 0, 'end': 500, 'byteStart': 0, 'byteEnd': 3},
+          {'start': 500, 'byteStart': 4, 'byteEnd': 6},
+        ],
+      },
+    ];
+
+    final lyrics = await backend.getLyrics(BaseItemDto(id: const BaseItemId('sub-1~s1'), type: 'Audio'));
+
+    final cues = lyrics!.lyrics!.single.cues!;
+    expect([for (final c in cues) (c.position, c.endPosition)], [(0, 2), (3, 6)]);
+    expect(cues.first.end, 500 * 10000);
+  });
+
   group('connecting', () {
     test('ping succeeds with the right credentials', () async {
       expect(await backend.ping(), isTrue);

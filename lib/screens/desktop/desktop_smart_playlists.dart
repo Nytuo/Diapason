@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/SmartPlaylist/smart_playlist_editor.dart';
 import 'package:diapason/components/SmartPlaylist/smart_playlist_tracks.dart';
 import 'package:diapason/models/smart_playlist.dart';
@@ -70,7 +71,7 @@ class _DesktopSmartPlaylistsState extends State<DesktopSmartPlaylists> {
                   child: FilledButton.icon(
                     onPressed: _create,
                     icon: const Icon(TablerIcons.plus, size: 18),
-                    label: const Text("New Smart Playlist"),
+                    label: Text(context.l10n.uiNewSmartPlaylist),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
                   ),
                 ),
@@ -104,7 +105,7 @@ class _DesktopSmartPlaylistsState extends State<DesktopSmartPlaylists> {
             child: _selected == null
                 ? Center(
                     child: Text(
-                      _loading ? "" : "Create a smart playlist to get started",
+                      _loading ? "" : context.l10n.uiCreateASmartPlaylistToGet,
                       style: TextStyle(color: p.textTertiary),
                     ),
                   )

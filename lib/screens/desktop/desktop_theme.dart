@@ -24,6 +24,10 @@ abstract final class DesktopMetrics {
   static const double windowGap = 8;
   static const double sidebarWidth = 240;
   static const double lyricsWidth = 360;
+  static const double queueWidth = 380;
+
+  /// Narrower windows show one side panel at a time, so the content keeps some room.
+  static const double bothSidePanelsFrom = 1360;
   static const double headerHeight = 60;
   static const double playerBarHeight = 132;
 

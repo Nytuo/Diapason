@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import 'package:diapason/services/finamp_user_helper.dart';
 import 'package:diapason/screens/login_screen.dart';
+import 'package:diapason/screens/onboarding/onboarding_prefs.dart';
+import 'package:diapason/screens/onboarding/onboarding_screen.dart';
 import 'package:diapason/screens/music_screen.dart';
 import 'package:diapason/screens/desktop/desktop_shell.dart';
 import 'package:diapason/utils/platform_helper.dart';
@@ -51,6 +53,16 @@ class SplashScreen extends ConsumerWidget {
     }
 
     Widget home() => isDesktop ? const DesktopShell() : const MusicScreen();
+
+    // A fresh install is walked through the setup; a Jellyfin account still lacking a library choice comes first.
+    if (!DeviceFormFactorDetector.current.isTv &&
+        (user == null || user.currentView != null) &&
+        OnboardingPrefs.shouldShow(
+          hasUser: user != null,
+          hasSources: GetIt.instance<BackendRegistry>().configured.isNotEmpty,
+        )) {
+      return const OnboardingScreen.firstRun();
+    }
 
     if (user == null) {
       final hasOtherSources = GetIt.instance<BackendRegistry>().configured.isNotEmpty;

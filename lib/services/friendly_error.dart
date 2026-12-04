@@ -8,12 +8,12 @@ import 'package:http/http.dart' as http;
 import 'package:diapason/services/no_network_guard.dart';
 import 'package:logging/logging.dart';
 
-enum ErrorSource { connection, uploader, ytdlp, device, unknown }
+enum ErrorSource { connection, sidecar, ytdlp, device, unknown }
 
 extension ErrorSourceLabel on ErrorSource {
   String get label => switch (this) {
     ErrorSource.connection => GlobalSnackbar.requireL10n.errorSourceConnection,
-    ErrorSource.uploader => GlobalSnackbar.requireL10n.errorSourceUploader,
+    ErrorSource.sidecar => GlobalSnackbar.requireL10n.errorSourceSidecar,
     ErrorSource.ytdlp => "yt-dlp",
     ErrorSource.device => GlobalSnackbar.requireL10n.errorSourceDevice,
     ErrorSource.unknown => GlobalSnackbar.requireL10n.errorSourceUnexpected,

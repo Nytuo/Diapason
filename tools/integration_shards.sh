@@ -3,7 +3,7 @@
 #
 #   tools/integration_shards.sh                 half as many shards as cores, every file except explore_test
 #   tools/integration_shards.sh -n 4            4 shards
-#   tools/integration_shards.sh sources uploader   only these files (name without _test.dart)
+#   tools/integration_shards.sh sources sidecar   only these files (name without _test.dart)
 #
 # Per-file logs and coverage land in coverage/shards/. Exit status is non-zero if any file failed.
 set -uo pipefail

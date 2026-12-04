@@ -1551,6 +1551,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> play({bool disableFade = false}) async {
+    _awaitingRadioAfter = null;
     _audioServiceBackgroundTaskLogger.fine(
       "play() start: disableFade=$disableFade, playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
@@ -1696,6 +1697,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> pause({bool disableFade = false}) async {
+    _awaitingRadioAfter = null;
     _audioServiceBackgroundTaskLogger.fine(
       "pause() start: disableFade=$disableFade, playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
@@ -1846,6 +1848,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   }
 
   Future<void> stopPlayback() async {
+    _awaitingRadioAfter = null;
     try {
       clearSleepTimer();
       await _abortCrossfadeIfInProgress();
@@ -1863,9 +1866,26 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
     }
   }
 
+  /// The track the radio ran out on while playing. Any playback command from the listener clears it.
+  String? _awaitingRadioAfter;
+
+  /// Carries on playing once the radio delivers tracks after the queue ran dry.
+  Future<void> resumeAfterRadioRefill() async {
+    final waitingAfter = _awaitingRadioAfter;
+    if (waitingAfter == null || !_player.hasNext) return;
+    _awaitingRadioAfter = null;
+    final current = _player.sequenceState.currentSource?.tag;
+    if (current is! FinampQueueItem || current.id != waitingAfter) return;
+    _audioServiceBackgroundTaskLogger.info("Radio refilled the queue, resuming playback.");
+    await _player.seekToNext();
+    await play();
+  }
+
   Future<void> handleEndOfQueue() async {
     try {
       _audioServiceBackgroundTaskLogger.info("Queue completed.");
+      final wasPlaying = _player.playing || _tvPlaying || _awaitingRadioAfter != null;
+      final lastItem = _player.sequenceState.currentSource?.tag;
       // A full stop will trigger a re-shuffle with an unshuffled first
       // item, so only pause.
       await pause(disableFade: true);
@@ -1876,6 +1896,8 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
         // Seek back a bit to avoid resetting the track to position zero when the queue is updated
         final seekBackTarget = playbackPosition - Duration(milliseconds: 500);
         await seek(seekBackTarget.isNegative ? Duration.zero : seekBackTarget);
+        // set last: pausing and seeking clear it
+        if (wasPlaying && lastItem is FinampQueueItem) _awaitingRadioAfter = lastItem.id;
       } else {
         if (_player.effectiveIndices.isNotEmpty) {
           await skipToIndex(0);
@@ -1893,6 +1915,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> skipToPrevious({bool forceSkip = false}) async {
+    _awaitingRadioAfter = null;
     _audioServiceBackgroundTaskLogger.fine(
       "skipToPrevious() start: forceSkip=$forceSkip, playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, hasPrevious=${_player.hasPrevious}, loopMode=${_player.loopMode}, currentIndex=${_player.currentIndex}, position=${_player.position}",
     );
@@ -1932,6 +1955,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> skipToNext() async {
+    _awaitingRadioAfter = null;
     if (RemotePlayback.isForwarding) return RemotePlayback.current!.next();
     _audioServiceBackgroundTaskLogger.fine(
       "skipToNext() start: playing=${_player.playing}, fadeDirection=${fadeState.value.fadeDirection}, hasNext=${_player.hasNext}, loopMode=${_player.loopMode}, currentIndex=${_player.currentIndex}, position=${_player.position}",
@@ -1954,6 +1978,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   }
 
   Future<void> skipByOffset(int offset) async {
+    _awaitingRadioAfter = null;
     _audioServiceBackgroundTaskLogger.fine("skipping by offset: $offset");
     if (RemotePlayback.isForwarding) return RemotePlayback.current!.skipByOffset(offset);
 
@@ -1987,6 +2012,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   }
 
   Future<void> skipToIndex(int index) async {
+    _awaitingRadioAfter = null;
     _audioServiceBackgroundTaskLogger.fine("skipping to index: $index");
     if (RemotePlayback.isForwarding) {
       final current = queueIndex;
@@ -2005,6 +2031,7 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
 
   @override
   Future<void> seek(Duration position) async {
+    _awaitingRadioAfter = null;
     if (RemotePlayback.isForwarding) return RemotePlayback.current!.seek(position);
     if (_currentIsLive) return; // live radio: nothing to seek in
     _markManualSeek();

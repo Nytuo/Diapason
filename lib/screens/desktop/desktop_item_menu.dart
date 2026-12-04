@@ -1,7 +1,10 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/global_snackbar.dart';
 import 'package:diapason/menus/playlist_actions_menu.dart';
+import 'package:diapason/menus/track_menu.dart';
+import 'package:diapason/services/radio_service_helper.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/models/music_models.dart';
@@ -43,13 +46,23 @@ bool desktopMenuSupports(BaseItemDto item) => switch (BaseItemDtoType.fromItem(i
   _ => false,
 };
 
+/// The menu of the track now playing (right-click on the player bar or the big cover).
+Future<void> showDesktopNowPlayingMenu(BuildContext context, BaseItemDto track) => showDesktopItemMenu(
+  context: context,
+  item: track,
+  nowPlaying: true,
+  openFullMenu: () => unawaited(showModalTrackMenu(context: context, item: track)),
+);
+
 /// A compact popup menu at the pointer: the everyday actions on a track, album, artist or playlist, with "More…"
-/// opening the full menu. Replaces the mobile bottom sheet on desktop.
+/// opening the full menu. Replaces the mobile bottom sheet on desktop. With [nowPlaying] the item is already
+/// playing, so the playback entries are left out.
 Future<void> showDesktopItemMenu({
   required BuildContext context,
   required BaseItemDto item,
   required VoidCallback openFullMenu,
   QueueItemSource? source,
+  bool nowPlaying = false,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final p = DesktopThemeScope.of(context);
@@ -86,22 +99,25 @@ Future<void> showDesktopItemMenu({
       side: BorderSide(color: p.panelBorder),
     ),
     items: [
-      entry("play", TablerIcons.player_play, "Play"),
-      if (!isTrack) entry("shuffle", TablerIcons.arrows_shuffle, "Shuffle"),
-      entry("next", TablerIcons.player_track_next, "Play next"),
-      entry("queue", TablerIcons.playlist_add, "Add to queue"),
-      const PopupMenuDivider(height: 8),
+      if (!nowPlaying) ...[
+        entry("play", TablerIcons.player_play, context.l10n.uiPlay),
+        if (!isTrack) entry("shuffle", TablerIcons.arrows_shuffle, context.l10n.uiShuffle),
+        entry("next", TablerIcons.player_track_next, context.l10n.uiPlayNext),
+        entry("queue", TablerIcons.playlist_add, context.l10n.uiAddToQueue),
+        const PopupMenuDivider(height: 8),
+      ],
       entry(
         "favorite",
         isFavorite ? TablerIcons.heart_filled : TablerIcons.heart,
-        isFavorite ? "Remove favorite" : "Favorite",
+        isFavorite ? context.l10n.uiRemoveFavorite : context.l10n.uiFavorite,
       ),
-      if (isTrack) entry("playlist", TablerIcons.playlist, "Add to playlist…"),
-      entry("mix", TablerIcons.wand, "Instant mix"),
-      if (isTrack && item.albumId != null) entry("album", TablerIcons.disc, "Go to album"),
-      if (artistId != null) entry("artist", TablerIcons.user, "Go to artist"),
+      if (isTrack) entry("playlist", TablerIcons.playlist, context.l10n.uiAddToPlaylist),
+      entry("mix", TablerIcons.wand, context.l10n.uiInstantMix),
+      entry("radio", TablerIcons.radio, context.l10n.uiStartRadio),
+      if (isTrack && item.albumId != null) entry("album", TablerIcons.disc, context.l10n.uiGoToAlbum),
+      if (artistId != null) entry("artist", TablerIcons.user, context.l10n.uiGoToArtist),
       const PopupMenuDivider(height: 8),
-      entry("more", TablerIcons.dots, "More…"),
+      entry("more", TablerIcons.dots, context.l10n.uiMore),
     ],
   );
   if (choice == null) return;
@@ -126,10 +142,10 @@ Future<void> showDesktopItemMenu({
         await queue.startSlicePlayback((await slice()).shuffle());
       case "next":
         await queue.addNext(await slice());
-        GlobalSnackbar.message((c) => "Playing next", isConfirmation: true);
+        GlobalSnackbar.message((c) => c.l10n.uiPlayingNext, isConfirmation: true);
       case "queue":
         await queue.addToQueue(await slice());
-        GlobalSnackbar.message((c) => "Added to queue", isConfirmation: true);
+        GlobalSnackbar.message((c) => c.l10n.uiAddedToQueue, isConfirmation: true);
       case "favorite":
         container.read(isFavoriteProvider(item).notifier).toggleFavorite();
       case "playlist":
@@ -142,15 +158,16 @@ Future<void> showDesktopItemMenu({
           unawaited(DesktopRouter.pushNamed(context, AlbumScreen.routeName, arguments: album));
         }
       case "artist":
+        // The full artist when the source can give it, else what the track says about them.
+        final artist =
+            await GetIt.instance<AggregateBackend>().getItemById(artistId!.id) ??
+            BaseItemDto(id: artistId.id, name: artistId.name, type: "MusicArtist");
         if (context.mounted) {
-          unawaited(
-            DesktopRouter.pushNamed(
-              context,
-              ArtistScreen.routeName,
-              arguments: BaseItemDto(id: artistId!.id, name: artistId.name, type: "MusicArtist"),
-            ),
-          );
+          unawaited(DesktopRouter.pushNamed(context, ArtistScreen.routeName, arguments: artist));
         }
+      case "radio":
+        await startRadioPlayback(item);
+        toggleRadio(true);
       case "more":
         openFullMenu();
     }

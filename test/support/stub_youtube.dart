@@ -5,7 +5,7 @@ import 'package:diapason/services/youtube_service.dart';
 
 /// A [YouTubeService] whose answers the test decides, with no yt-dlp behind it.
 class StubYouTube extends YouTubeService {
-  YouTubeSource route = YouTubeSource.uploader;
+  YouTubeSource route = YouTubeSource.sidecar;
   Future<List<BaseItemDto>> Function(String query) onSearch = (_) async => const [];
   Future<List<BaseItemDto>> Function(BaseItemDto seed) onRelated = (_) async => const [];
   final queries = <String>[];

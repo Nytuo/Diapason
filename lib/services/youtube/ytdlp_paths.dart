@@ -50,7 +50,7 @@ class YtDlpPaths {
     if (_execAllowed == false) {
       execBlockedReason =
           "This build of Diapason runs inside the macOS App Sandbox, which doesn't let it start other programs like yt-dlp. "
-          "Use your diapason-uploader for YouTube instead.";
+          "Use your diapason-sidecar for YouTube instead.";
     }
     return _execAllowed!;
   }

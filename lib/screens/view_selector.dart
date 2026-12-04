@@ -1,3 +1,4 @@
+import 'package:diapason/screens/onboarding/onboarding_prefs.dart';
 import 'dart:async';
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
 import 'package:diapason/screens/desktop/desktop_shell.dart';
@@ -177,7 +178,8 @@ class _ViewSelectorState extends State<ViewSelector> {
           unawaited(
             Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
               // A watch has its own home (see SplashScreen).
-              DeviceFormFactorDetector.current.isWatch
+              DeviceFormFactorDetector.current.isWatch || OnboardingPrefs.pending
+                  // The setup assistant picks up where it left off.
                   ? SplashScreen.routeName
                   : isDesktop
                   ? DesktopShell.routeName

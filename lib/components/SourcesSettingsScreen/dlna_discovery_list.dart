@@ -1,3 +1,7 @@
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/services/dlna/dlna_protocol.dart';
 import 'package:diapason/services/dlna/ssdp_discovery.dart';
@@ -57,6 +61,38 @@ class _DlnaDiscoveryListState extends State<DlnaDiscoveryList> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    if (DeviceFormFactorDetector.current.isTv) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.dlnaDiscoveredServers, style: TvStyle.heading),
+          const SizedBox(height: 8),
+          if (_scanning && _devices.isEmpty)
+            Text(l10n.dlnaScanning, style: TvStyle.caption)
+          else if (_devices.isEmpty)
+            Text(l10n.dlnaNoServersFound, style: TvStyle.caption),
+          for (final device in _devices)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TvRow(
+                icon: TablerIcons.server_2,
+                title: device.friendlyName,
+                subtitle: [device.product, device.location.host].where((s) => s.isNotEmpty).join(" · "),
+                trailing: widget.selectedLocation == device.location.toString() ? TablerIcons.circle_check : null,
+                onPressed: () => widget.onSelected(device),
+              ),
+            ),
+          if (!_scanning)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: TvButton(icon: TablerIcons.refresh, label: l10n.dlnaScanAgain, size: 36, onPressed: _scan),
+              ),
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

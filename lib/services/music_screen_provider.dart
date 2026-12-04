@@ -274,6 +274,9 @@ Future<List<BaseItemDto>?> loadHomeSectionItems(
   required int startIndex,
   required int limit,
 }) async {
+  // A random section keeps its draw until refreshed, rather than reshuffling whenever it comes back into view.
+  if (request.sortConfig.sortBy == SortBy.random) ref.keepAlive();
+
   if (ref.watch(finampSettingsProvider.isOffline)) {
     return loadHomeSectionItemsOffline(ref: ref, request: request, startIndex: startIndex, limit: limit);
   }

@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/AlbumScreen/track_list_tile.dart';
 import 'package:diapason/components/SmartPlaylist/smart_playlist_editor.dart';
 import 'package:diapason/models/finamp_models.dart';
@@ -95,7 +96,7 @@ class _SmartPlaylistTracksState extends State<SmartPlaylistTracks> {
                         children: [
                           Text(_playlist.name, style: theme.textTheme.headlineSmall),
                           Text(
-                            loading ? "Resolving…" : "${tracks.length} tracks",
+                            loading ? context.l10n.uiResolving : context.l10n.uiTracks2(tracks.length),
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ],
@@ -104,15 +105,15 @@ class _SmartPlaylistTracksState extends State<SmartPlaylistTracks> {
                     FilledButton.icon(
                       onPressed: () => _play(tracks, shuffle: false),
                       icon: const Icon(TablerIcons.player_play_filled, size: 18),
-                      label: const Text("Play"),
+                      label: Text(context.l10n.uiPlay),
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      tooltip: "Shuffle",
+                      tooltip: context.l10n.uiShuffle,
                       onPressed: () => _play(tracks, shuffle: true),
                       icon: const Icon(TablerIcons.arrows_shuffle),
                     ),
-                    IconButton(tooltip: "Edit rules", onPressed: _edit, icon: const Icon(TablerIcons.edit)),
+                    IconButton(tooltip: context.l10n.uiEditRules, onPressed: _edit, icon: const Icon(TablerIcons.edit)),
                   ],
                 ),
               ),
@@ -121,7 +122,7 @@ class _SmartPlaylistTracksState extends State<SmartPlaylistTracks> {
               const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
             else if (tracks.isEmpty)
               SliverFillRemaining(
-                child: Center(child: Text("No tracks match these rules", style: theme.textTheme.bodyLarge)),
+                child: Center(child: Text(context.l10n.uiNoTracksMatchTheseRules, style: theme.textTheme.bodyLarge)),
               )
             else
               SliverList(

@@ -1,3 +1,5 @@
+import 'package:diapason/screens/tv/ui/tv_detail.dart';
+import 'package:diapason/utils/device_form_factor.dart';
 import 'package:diapason/components/AlbumScreen/album_screen_content.dart';
 import 'package:diapason/components/now_playing_bar.dart';
 import 'package:diapason/models/jellyfin_models.dart';
@@ -18,6 +20,8 @@ class AlbumScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final BaseItemDto resolvedParent = parent ?? ModalRoute.settingsOf(context)!.arguments as BaseItemDto;
+
+    if (DeviceFormFactorDetector.current.isTv) return TvAlbumScreen(item: resolvedParent);
 
     return Scaffold(
       extendBody: true,

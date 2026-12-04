@@ -1,7 +1,9 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/AddToPlaylistScreen/new_playlist_dialog.dart';
 import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/screens/desktop/desktop_app_menu.dart';
@@ -10,10 +12,8 @@ import 'package:diapason/screens/desktop/desktop_kit.dart';
 import 'package:diapason/screens/desktop/desktop_nav.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/services/backends/aggregate_backend.dart';
-import 'package:diapason/services/queue_service.dart';
 import 'package:diapason/utils/platform.dart';
 
-import 'package:diapason/services/youtube/youtube_availability.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -53,14 +53,8 @@ class DesktopSidebar extends ConsumerStatefulWidget {
 }
 
 class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowListener {
-  static const _top = [DesktopNav.home, DesktopNav.albums, DesktopNav.artists, DesktopNav.songs, DesktopNav.genres];
-  static const _bottom = [
-    DesktopNav.smart,
-    DesktopNav.discover,
-    DesktopNav.youtube,
-    DesktopNav.radio,
-    DesktopNav.folders,
-  ];
+  /// The tab last shown in each group, where its sidebar entry leads back to.
+  final _lastPage = <DesktopNavGroup, DesktopNav>{};
 
   bool _playlistsExpanded = true;
   bool _creating = false;
@@ -111,6 +105,8 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
   @override
   Widget build(BuildContext context) {
     final p = DesktopThemeScope.of(context);
+    final group = widget.current.group;
+    if (group != null) _lastPage[group] = widget.current;
     return DesktopPanel(
       chrome: true,
       width: DesktopMetrics.sidebarWidth,
@@ -122,15 +118,31 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
             child: ListView(
               padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
               children: [
-                for (final nav in _top) _navButton(context, p, nav),
+                _navButton(
+                  p,
+                  icon: DesktopNav.home.icon,
+                  label: DesktopNav.home.label,
+                  active: widget.current == DesktopNav.home && widget.openPlaylistId == null,
+                  onTap: () => widget.onSelect(DesktopNav.home),
+                ),
+                for (final g in DesktopNavGroup.values)
+                  _navButton(
+                    p,
+                    icon: g.icon,
+                    label: g.label,
+                    active: group == g && widget.openPlaylistId == null,
+                    onTap: () => widget.onSelect(_lastPage[g] ?? g.pages.first),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Divider(height: 1, color: p.borderSubtle),
+                ),
                 _playlistsSection(context, p),
-                for (final nav in _bottom)
-                  if (nav != DesktopNav.youtube || ref.watch(youTubeAvailableProvider)) _navButton(context, p, nav),
               ],
             ),
           ),
           const DesktopBigCover(),
-          Padding(padding: const EdgeInsets.all(12), child: _queueButton(context, p)),
+          const SizedBox(height: 12),
         ],
       ),
     );
@@ -168,8 +180,13 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
     return DragToMoveArea(child: header);
   }
 
-  Widget _navButton(BuildContext context, DesktopPalette p, DesktopNav nav) {
-    final active = widget.current == nav && widget.openPlaylistId == null;
+  Widget _navButton(
+    DesktopPalette p, {
+    required IconData icon,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
@@ -178,18 +195,18 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
         child: InkWell(
           borderRadius: BorderRadius.circular(DesktopMetrics.radiusItem),
           hoverColor: p.surfaceHover,
-          onTap: () => widget.onSelect(nav),
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Icon(nav.icon, size: 18, color: active ? p.accent : p.textSecondary),
+                Icon(icon, size: 18, color: active ? p.accent : p.textSecondary),
                 const SizedBox(width: 12),
                 Text(
-                  nav.label,
+                  label,
                   style: TextStyle(
                     color: active ? p.accent : p.textSecondary,
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
@@ -235,13 +252,13 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
                     _miniIcon(
                       p,
                       _creating ? TablerIcons.loader_2 : TablerIcons.plus,
-                      "New playlist",
+                      context.l10n.uiNewPlaylist,
                       _creating ? null : _createPlaylist,
                     ),
                     _miniIcon(
                       p,
                       _playlistsExpanded ? TablerIcons.chevron_down : TablerIcons.chevron_right,
-                      _playlistsExpanded ? "Collapse" : "Expand",
+                      _playlistsExpanded ? context.l10n.uiCollapse : context.l10n.uiExpand,
                       () => setState(() => _playlistsExpanded = !_playlistsExpanded),
                     ),
                   ],
@@ -250,17 +267,25 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
             ),
           ),
         ),
-        if (_playlistsExpanded)
+        if (_playlistsExpanded) ...[
+          _row(
+            p,
+            icon: DesktopNav.smart.icon,
+            label: context.l10n.uiSmartPlaylists,
+            active: widget.current == DesktopNav.smart && widget.openPlaylistId == null,
+            onTap: () => widget.onSelect(DesktopNav.smart),
+          ),
           playlists.when(
-            loading: () => _subtleRow(p, "Loading…"),
-            error: (e, _) => _subtleRow(p, "Couldn't load playlists"),
+            loading: () => _subtleRow(p, context.l10n.uiLoading),
+            error: (e, _) => _subtleRow(p, context.l10n.uiCouldnTLoadPlaylists),
             data: (items) => items.isEmpty
-                ? _subtleRow(p, "No playlists yet")
+                ? _subtleRow(p, context.l10n.uiNoPlaylistsYet)
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [for (final pl in items) _playlistTile(context, p, pl)],
                   ),
           ),
+        ],
       ],
     );
   }
@@ -289,8 +314,23 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
     );
   }
 
-  Widget _playlistTile(BuildContext context, DesktopPalette p, BaseItemDto pl) {
-    final active = widget.openPlaylistId == pl.id;
+  Widget _playlistTile(BuildContext context, DesktopPalette p, BaseItemDto pl) => _row(
+    p,
+    icon: TablerIcons.music,
+    label: pl.name ?? context.l10n.uiUnknownPlaylist,
+    active: widget.openPlaylistId == pl.id,
+    onTap: () => widget.onOpenPlaylist(pl),
+    onSecondaryTap: () => openItemMenu(context: context, item: pl),
+  );
+
+  Widget _row(
+    DesktopPalette p, {
+    required IconData icon,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+    VoidCallback? onSecondaryTap,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
@@ -299,16 +339,17 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
         child: InkWell(
           borderRadius: BorderRadius.circular(DesktopMetrics.radiusItem),
           hoverColor: p.surfaceHover,
-          onTap: () => widget.onOpenPlaylist(pl),
+          onTap: onTap,
+          onSecondaryTap: onSecondaryTap,
           child: Padding(
-            padding: const EdgeInsets.only(left: 34, top: 7, right: 12, bottom: 7),
+            padding: const EdgeInsets.only(left: 18, top: 7, right: 12, bottom: 7),
             child: Row(
               children: [
-                Icon(TablerIcons.music, size: 15, color: active ? p.accent : p.textTertiary),
+                Icon(icon, size: 15, color: active ? p.accent : p.textTertiary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    pl.name ?? "Unknown playlist",
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -320,59 +361,6 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> with WindowList
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _queueButton(BuildContext context, DesktopPalette p) {
-    final active = widget.current == DesktopNav.queue;
-    final queueService = GetIt.instance<QueueService>();
-    return Material(
-      color: active ? p.accent : p.surface,
-      borderRadius: BorderRadius.circular(DesktopMetrics.radiusControl),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DesktopMetrics.radiusControl),
-        onTap: () => widget.onSelect(DesktopNav.queue),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          child: Row(
-            children: [
-              Icon(TablerIcons.list_numbers, size: 18, color: active ? p.textInverse : p.textSecondary),
-              const SizedBox(width: 12),
-              Text(
-                "QUEUE",
-                style: TextStyle(
-                  color: active ? p.textInverse : p.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const Spacer(),
-              StreamBuilder(
-                stream: queueService.getQueueStream(),
-                builder: (context, snapshot) {
-                  final count = queueService.getQueue().nextUp.length + queueService.getQueue().queue.length;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: active ? Colors.white24 : p.surfaceHover,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      "$count",
-                      style: TextStyle(
-                        color: active ? p.textInverse : p.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
           ),
         ),
       ),

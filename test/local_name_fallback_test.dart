@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:diapason/services/uploader/local_name_fallback_client.dart';
+import 'package:diapason/services/sidecar/local_name_fallback_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -20,7 +20,7 @@ void main() {
         }
         return http.Response("ok", 200);
       }),
-      serviceType: "_diapason-uploader._tcp",
+      serviceType: "_diapason-sidecar._tcp",
       resolve: (host) async => InternetAddress("192.168.1.100"),
     );
 

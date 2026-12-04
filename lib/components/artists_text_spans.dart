@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:flutter/gestures.dart';
@@ -19,7 +20,7 @@ List<TextSpan> buildArtistsTextSpans(BaseItemDto item, Color? textColour, BuildC
   if (artists?.isEmpty ?? true) {
     separatedArtistTextSpans = [
       TextSpan(
-        text: "Unknown Artist",
+        text: context.l10n.uiUnknownArtist,
         style: TextStyle(color: textColour),
       ),
     ];

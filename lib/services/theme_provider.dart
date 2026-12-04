@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:diapason/utils/platform.dart';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:diapason/color_schemes.g.dart';
+import 'package:diapason/services/album_colors_prefs.dart';
 import 'package:diapason/extensions/color_extensions.dart';
 import 'package:diapason/services/album_image_provider.dart';
 import 'package:diapason/services/current_album_image_provider.dart';
@@ -155,7 +157,16 @@ final Provider<FinampImage> localImageProvider = Provider((ref) {
   return ref.watch(themeImageProvider(item));
 }, dependencies: [localThemeInfoProvider]);
 
+/// The app's own colours, from the accent colour chosen in the settings.
+final Provider<ColorScheme> appColorSchemeProvider = Provider((ref) {
+  final system = ref.watch(finampSettingsProvider.useSystemAccentColor);
+  final accent = ref.watch(system ? finampSettingsProvider.systemAccentColor : finampSettingsProvider.accentColor);
+  return getColorScheme(accent, ref.watch(brightnessProvider), ref.watch(finampSettingsProvider.amoledTheme));
+});
+
 final Provider<ColorScheme> localThemeProvider = Provider((ref) {
+  // Colouring from the cover can be switched off: the app then keeps its own colours everywhere.
+  if (!ref.watch(albumColorsProvider)) return ref.watch(appColorSchemeProvider);
   var image = ref.watch(localImageProvider);
   if (image is FinampThemeImage) {
     return ref.watch(finampThemeFromImageProvider(image.colorRequest));

@@ -8,6 +8,7 @@ import 'package:diapason/services/backends/local_backend.dart';
 import 'package:diapason/services/finamp_user_helper.dart';
 import 'package:diapason/services/tag_editor/audio_tags.dart';
 import 'package:diapason/services/tag_editor/server_tag_mapping.dart';
+import 'package:diapason/services/tag_editor/sidecar/tag_sidecar_client.dart';
 import 'package:diapason/services/tag_editor/tag_file.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
@@ -32,7 +33,7 @@ class CoverReplaced extends CoverChange {
 }
 
 /// Where edits end up, shown to the user so they know what "save" does.
-enum TagStorage { file, jellyfin, plex, none }
+enum TagStorage { file, sidecar, jellyfin, plex, none }
 
 /// Why an item can't be edited.
 enum TagReadOnlyReason { subsonic, mpd, youtube, unsupportedFile, missingFile, notLoaded }
@@ -266,6 +267,79 @@ class PlexTarget extends TagEditTarget {
     if (cover case CoverReplaced(:final bytes)) {
       _check(await _http.post(_url("library/metadata/${item.id.nativeId}/posters"), body: bytes), "poster upload");
     }
+  }
+}
+
+/// A Subsonic song, edited in its file by the tagger of the Diapason Sidecar running next to the server's library.
+class SidecarTarget extends TagEditTarget {
+  SidecarTarget(super.item, this.client, this.song);
+
+  final TaggerClient client;
+
+  /// What the Subsonic server says about the song, by which the tagger finds the file.
+  final Future<Map<String, dynamic>?> Function(String nativeId) song;
+
+  String? _ref;
+
+  /// The tagger's name for the file, once loaded.
+  String? get ref => _ref;
+  String? _version;
+  bool _readOnly = false;
+
+  @override
+  TagStorage get storage => TagStorage.sidecar;
+
+  @override
+  Set<TagField> get editableFields => _readOnly ? const {} : TagField.values.toSet();
+
+  @override
+  bool get canReplaceCover => !_readOnly;
+
+  @override
+  bool get canRemoveCover => !_readOnly;
+
+  AudioTags _apply(Map<String, dynamic> answer) {
+    _ref = answer["ref"] as String;
+    _version = answer["version"] as String;
+    _readOnly = answer["readOnly"] == true;
+    final tags = AudioTags();
+    for (final e in (answer["tags"] as Map<String, dynamic>).entries) {
+      final field = TagField.values.asNameMap()[e.key];
+      if (field != null) tags.set(field, (e.value as List).cast<String>());
+    }
+    if (answer["cover"] case final Map<String, dynamic> cover) {
+      tags.pictures = [TagPicture(data: base64Decode(cover["data"] as String), mimeType: cover["mime"] as String)];
+    }
+    return tags;
+  }
+
+  @override
+  Future<AudioTags> load() async {
+    final details = await song(item.id.nativeId);
+    if (details == null) throw const TaggerException("The server no longer knows this song");
+    return _apply(
+      await client.read({
+        "id": item.id.nativeId,
+        for (final key in const ["path", "size", "suffix", "title"]) key: ?details[key],
+      }),
+    );
+  }
+
+  @override
+  Future<void> save(AudioTags tags, Set<TagField> fields, CoverChange cover) async {
+    if (_ref == null) await load();
+    _apply(
+      await client.write(
+        ref: _ref!,
+        version: _version!,
+        tags: {for (final field in fields) field.name: tags.all(field)},
+        cover: switch (cover) {
+          CoverUnchanged() => null,
+          CoverRemoved() => {"action": "remove"},
+          CoverReplaced(:final bytes) => {"action": "replace", "data": base64Encode(bytes)},
+        },
+      ),
+    );
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/SmartPlaylist/smart_playlist_editor.dart';
 import 'package:diapason/components/SmartPlaylist/smart_playlist_tracks.dart';
 import 'package:diapason/components/now_playing_bar.dart';
@@ -49,12 +50,12 @@ class _SmartPlaylistsScreenState extends State<SmartPlaylistsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Smart Playlists")),
+      appBar: AppBar(title: Text(context.l10n.uiSmartPlaylists2)),
       bottomNavigationBar: const NowPlayingBar(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
         icon: const Icon(TablerIcons.plus),
-        label: const Text("New"),
+        label: Text(context.l10n.uiNew),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -65,9 +66,9 @@ class _SmartPlaylistsScreenState extends State<SmartPlaylistsScreen> {
                 children: [
                   Icon(TablerIcons.bolt, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(height: 12),
-                  const Text("No smart playlists yet"),
+                  Text(context.l10n.uiNoSmartPlaylistsYet),
                   const SizedBox(height: 4),
-                  Text("Create one to auto-collect tracks by rules", style: Theme.of(context).textTheme.bodySmall),
+                  Text(context.l10n.uiCreateOneToAutoCollectTracks, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             )

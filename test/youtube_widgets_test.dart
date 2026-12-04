@@ -5,12 +5,12 @@ import 'package:diapason/components/MusicScreen/youtube_results.dart';
 import 'package:diapason/components/YtDlp/youtube_setup_view.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/services/friendly_error.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
 import 'package:diapason/services/youtube_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:diapason/services/uploader/youtube_library_import.dart';
+import 'package:diapason/services/sidecar/youtube_library_import.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
@@ -40,9 +40,9 @@ void main() {
     GetIt.instance
       ..registerSingleton<YouTubeService>(youtube)
       ..registerSingleton<YouTubeAvailability>(availability)
-      // A configured uploader: track rows then offer "add to your library" instead of a local download (which would
+      // A configured sidecar: track rows then offer "add to your library" instead of a local download (which would
       // need the whole downloads service).
-      ..registerSingleton<UploaderClient>(_ReadyUploader())
+      ..registerSingleton<SidecarClient>(_ReadySidecar())
       ..registerSingleton<YouTubeLibraryImport>(YouTubeLibraryImport());
   });
 
@@ -144,7 +144,7 @@ void main() {
       youtube.onSearch = (_) async {
         attempts++;
         if (attempts == 1) {
-          throw const UploaderException(
+          throw const SidecarException(
             'YouTube is asking this server to prove it isn\'t a bot.',
             source: ErrorSource.ytdlp,
             code: 'youtube_blocked',
@@ -172,7 +172,7 @@ void main() {
 
     testWidgets('a connection failure is labelled as such', (tester) async {
       youtube.onSearch = (_) async =>
-          throw const UploaderException('Couldn\'t connect.', source: ErrorSource.connection);
+          throw const SidecarException('Couldn\'t connect.', source: ErrorSource.connection);
 
       await tester.pumpWidget(_app(const YouTubeSearchResults(query: 'x')));
       await tester.pump(const Duration(milliseconds: 1));
@@ -210,7 +210,7 @@ void main() {
   });
 
   group('track rows', () {
-    testWidgets('via the uploader a row offers "add to server library", not a local download', (tester) async {
+    testWidgets('via the sidecar a row offers "add to server library", not a local download', (tester) async {
       bool played = false;
       await tester.pumpWidget(
         _app(
@@ -236,16 +236,16 @@ void main() {
       await tester.pumpWidget(_app(const YouTubeSetupView()));
 
       expect(find.text('YouTube isn\'t set up yet'), findsOneWidget);
-      expect(find.text('Use an uploader'), findsOneWidget);
+      expect(find.text('Use a sidecar'), findsOneWidget);
       expect(find.text('Check again'), findsOneWidget);
     });
 
     testWidgets('every reason is listed', (tester) async {
       availability.status.value = const YouTubeStatus(
-        uploaderWanted: true,
-        uploader: UploaderCapabilities(
-          state: UploaderState.unauthorized,
-          problem: 'The uploader didn\'t accept this device\'s token.',
+        sidecarWanted: true,
+        sidecar: SidecarCapabilities(
+          state: SidecarState.unauthorized,
+          problem: 'The sidecar didn\'t accept this device\'s token.',
         ),
       );
       await tester.pumpWidget(_app(const YouTubeSetupView()));
@@ -259,8 +259,8 @@ void main() {
       expect(find.textContaining('isn\'t set up on this computer'), findsOneWidget);
 
       availability.status.value = const YouTubeStatus(
-        uploaderWanted: true,
-        uploader: UploaderCapabilities(state: UploaderState.unreachable, problem: 'Couldn\'t find that server.'),
+        sidecarWanted: true,
+        sidecar: SidecarCapabilities(state: SidecarState.unreachable, problem: 'Couldn\'t find that server.'),
       );
       await tester.pump();
 
@@ -282,7 +282,7 @@ void main() {
     });
 
     test('isYouTubeAvailable reads the same truth for non-widget code', () {
-      availability.status.value = const YouTubeStatus(source: YouTubeSource.uploader);
+      availability.status.value = const YouTubeStatus(source: YouTubeSource.sidecar);
       expect(isYouTubeAvailable, isTrue);
       availability.status.value = const YouTubeStatus();
       expect(isYouTubeAvailable, isFalse);
@@ -290,7 +290,7 @@ void main() {
   });
 }
 
-class _ReadyUploader extends UploaderClient {
+class _ReadySidecar extends SidecarClient {
   @override
   bool get isReady => true;
 

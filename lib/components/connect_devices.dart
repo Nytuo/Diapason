@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/utils/platform.dart';
 
 import 'package:diapason/components/global_snackbar.dart';
@@ -57,7 +58,7 @@ class ConnectDeviceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ConnectTargetBuilder(
       builder: (context, device) => IconButton(
-        tooltip: device == null ? "Play on another device" : "Playing on ${device.name}",
+        tooltip: device == null ? context.l10n.uiPlayOnAnotherDevice : context.l10n.uiPlayingOn(device.name),
         visualDensity: VisualDensity.compact,
         icon: Icon(
           device == null ? TablerIcons.devices : TablerIcons.device_speaker,
@@ -97,7 +98,7 @@ class ConnectPlayingOnBanner extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      "Playing on ${device.name}",
+                      context.l10n.uiPlayingOn(device.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: tint, fontSize: 12, fontWeight: FontWeight.w600),
@@ -176,7 +177,7 @@ class _ConnectDeviceListState extends State<ConnectDeviceList> {
                   ),
                   _DeviceTile(
                     icon: Platform.isAndroid || Platform.isIOS ? TablerIcons.device_mobile : TablerIcons.device_laptop,
-                    title: "This device",
+                    title: context.l10n.uiThisDevice,
                     subtitle: connectDisplayName(connect.deviceName),
                     selected: current == null,
                     enabled: !transferring,
@@ -196,25 +197,22 @@ class _ConnectDeviceListState extends State<ConnectDeviceList> {
                     _DeviceTile(
                       icon: TablerIcons.device_speaker,
                       title: connectDisplayName(device.name),
-                      subtitle: current == device ? "Playing here" : "Diapason Connect",
+                      subtitle: current == device ? context.l10n.uiPlayingHere : context.l10n.uiDiapasonConnect,
                       selected: current == device,
                       enabled: !transferring,
                       onTap: () => _pick(device),
                       trailing: PopupMenuButton<String>(
                         icon: const Icon(TablerIcons.dots_vertical, size: 18),
                         onSelected: (_) => sendAccountsTo(context, device),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: "accounts", child: Text("Send my accounts to this device")),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: "accounts", child: Text(context.l10n.uiSendMyAccountsToThisDevice)),
                         ],
                       ),
                     ),
                   if (others.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Text(
-                        "Looking for other Diapason devices on your Wi-Fi… Open Diapason on them to see them here.",
-                        style: TextStyle(fontSize: 12),
-                      ),
+                      child: Text(context.l10n.uiLookingForOtherDiapasonDevicesOn, style: TextStyle(fontSize: 12)),
                     ),
                   if (_castAvailable) const _CastDevices(),
                 ],
@@ -277,14 +275,11 @@ class _CastDevices extends StatelessWidget {
     await cast.connect(device);
     final track = GetIt.instance<QueueService>().getQueue().currentTrack?.baseItem;
     if (track == null) {
-      GlobalSnackbar.message((_) => "Connected. Play something to send it here.");
+      GlobalSnackbar.message((c) => c.l10n.uiConnectedPlaySomethingToSendIt);
       return;
     }
     final sent = await cast.cast(track);
-    GlobalSnackbar.message(
-      (_) =>
-          sent ? "Casting to ${device.friendlyName}" : "That track is a local file, so the Cast device can't reach it.",
-    );
+    GlobalSnackbar.message((c) => sent ? c.l10n.uiCastingTo(device.friendlyName) : c.l10n.uiThatTrackIsALocalFile);
   }
 
   @override
@@ -327,7 +322,7 @@ Future<void> sendAccountsTo(BuildContext context, ConnectDevice device) async {
       .where((s) => s.kind.isConfigurable && s.kind != MediaSourceKind.local)
       .toList();
   if (sources.isEmpty) {
-    GlobalSnackbar.message((_) => "There are no server accounts to send.");
+    GlobalSnackbar.message((c) => c.l10n.uiThereAreNoServerAccountsTo);
     return;
   }
   final picked = await showDialog<({List<MediaSourceConfig> chosen, String profile})>(
@@ -342,9 +337,7 @@ Future<void> sendAccountsTo(BuildContext context, ConnectDevice device) async {
     profileName: picked.profile,
   );
   GlobalSnackbar.message(
-    (_) => ok
-        ? "Sent. Accept it on ${device.name}."
-        : "${device.name} did not take them. Open Diapason on its start screen and try again.",
+    (c) => ok ? c.l10n.uiSentAcceptItOn(device.name) : c.l10n.uiDidNotTakeThemOpenDiapason(device.name),
   );
 }
 
@@ -360,7 +353,7 @@ class SendAccountsDialog extends StatefulWidget {
 
 class _SendAccountsDialogState extends State<SendAccountsDialog> {
   late final Set<String> _chosen = widget.sources.map((s) => s.sourceId).toSet();
-  final _profile = TextEditingController(text: "Home");
+  final _profile = TextEditingController(text: GlobalSnackbar.requireL10n.uiHome);
 
   @override
   void dispose() {
@@ -371,7 +364,7 @@ class _SendAccountsDialogState extends State<SendAccountsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text("Send accounts to ${widget.device.name}"),
+      title: Text(context.l10n.uiSendAccountsTo(widget.device.name)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -379,7 +372,7 @@ class _SendAccountsDialogState extends State<SendAccountsDialog> {
           children: [
             TextField(
               controller: _profile,
-              decoration: const InputDecoration(labelText: "Profile on that device"),
+              decoration: InputDecoration(labelText: context.l10n.uiProfileOnThatDevice),
             ),
             const SizedBox(height: 8.0),
             for (final source in widget.sources)
@@ -391,21 +384,18 @@ class _SendAccountsDialogState extends State<SendAccountsDialog> {
                     setState(() => on ?? false ? _chosen.add(source.sourceId) : _chosen.remove(source.sourceId)),
               ),
             const SizedBox(height: 8.0),
-            const Text(
-              "Passwords and tokens are sent over your local network as they are. Only do this at home.",
-              style: TextStyle(fontSize: 12.0),
-            ),
+            Text(context.l10n.uiPasswordsAndTokensAreSentOver, style: TextStyle(fontSize: 12.0)),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.uiCancel)),
         FilledButton(
           onPressed: () => Navigator.pop(context, (
             chosen: widget.sources.where((s) => _chosen.contains(s.sourceId)).toList(),
-            profile: _profile.text.trim().isEmpty ? "Home" : _profile.text.trim(),
+            profile: _profile.text.trim().isEmpty ? context.l10n.uiHome : _profile.text.trim(),
           )),
-          child: const Text("Send"),
+          child: Text(context.l10n.uiSend),
         ),
       ],
     );

@@ -24,7 +24,8 @@ Future<void> setupLogging() async {
       debugPrintStack(stackTrace: event.getStack);
     }
     // Make sure asserts are extra visible when debugging
-    if (kDebugMode && event.object is AssertionError) {
+    // An assertion raised while showing that note must not ask for another one, forever.
+    if (kDebugMode && event.object is AssertionError && !event.object.toString().contains("ScaffoldMessenger")) {
       GlobalSnackbar.message((_) => event.object.toString());
     }
     finampLogsHelper.addLog(event);

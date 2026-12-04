@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/components/live_badge.dart';
 import 'package:diapason/components/connect_devices.dart';
@@ -12,6 +13,7 @@ import 'package:diapason/color_schemes.g.dart';
 import 'package:diapason/components/AddToPlaylistScreen/add_to_playlist_button.dart';
 import 'package:diapason/components/audio_fade_progress_visualizer_container.dart';
 import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/components/now_playing_bar_face.dart';
 import 'package:diapason/components/one_line_marquee_helper.dart';
 import 'package:diapason/components/print_duration.dart';
 import 'package:diapason/extensions/color_extensions.dart';
@@ -258,264 +260,174 @@ class NowPlayingBar extends ConsumerWidget {
                           final isLive = isLiveMediaItem(mediaState.mediaItem);
                           final shownTitle = isLive ? mediaState.mediaItem!.title : currentTrack.item.title;
                           final shownArtist = isLive ? mediaState.mediaItem!.artist : currentTrack.item.artist;
-                          //TODO move into separate component and share with queue list
-                          return Container(
-                            width: MediaQuery.widthOf(context),
-                            height: albumImageSize,
-                            padding: EdgeInsets.zero,
-                            child: Container(
-                              clipBehavior: Clip.antiAlias,
-                              decoration: ShapeDecoration(
-                                color: remainingPartBackgroundColor,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+                          return NowPlayingBarFace(
+                            background: remainingPartBackgroundColor,
+                            showProgressBackdrop: ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar),
+                            textColor: primaryTextColor,
+                            art: AlbumImage(
+                              placeholderBuilder: (_) => const SizedBox.shrink(),
+                              imageListenable: currentAlbumImageProvider,
+                              borderRadius: BorderRadius.zero,
+                            ),
+                            playButton: AudioFadeProgressVisualizerContainer(
+                              key: const Key("AlbumArtAudioFadeProgressVisualizer"),
+                              width: albumImageSize,
+                              height: albumImageSize,
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(12.0),
+                                bottomLeft: Radius.circular(12.0),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                                        Positioned.fill(child: ColoredBox(color: remainingPartBackgroundColor)),
-                                      AlbumImage(
-                                        placeholderBuilder: (_) => const SizedBox.shrink(),
-                                        imageListenable: currentAlbumImageProvider,
-                                        borderRadius: BorderRadius.zero,
-                                      ),
-                                      AudioFadeProgressVisualizerContainer(
-                                        key: const Key("AlbumArtAudioFadeProgressVisualizer"),
-                                        width: albumImageSize,
-                                        height: albumImageSize,
-                                        borderRadius: BorderRadius.only(
-                                          topLeft: Radius.circular(12.0),
-                                          bottomLeft: Radius.circular(12.0),
-                                        ),
-                                        child: IconButton(
-                                          tooltip: AppLocalizations.of(context)!.togglePlaybackButtonTooltip,
-                                          onPressed: () {
-                                            FeedbackHelper.feedback(FeedbackType.light);
-                                            unawaited(audioHandler.togglePlayback());
-                                          },
-                                          color: Colors.white,
-                                          icon: Icon(
-                                            mediaState.playbackState.playing
-                                                ? mediaState.fadeState.fadeDirection != FadeDirection.fadeOut
-                                                      ? TablerIcons.player_pause
-                                                      : TablerIcons.player_play
-                                                : TablerIcons.player_play,
-                                            size: 32,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Expanded(
-                                    child: Stack(
-                                      children: [
-                                        if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
-                                          Positioned.fill(
-                                            child: StreamBuilder<Duration>(
-                                              stream: audioPosition,
-                                              initialData: audioHandler.playbackState.value.position,
-                                              builder: (context, snapshot) {
-                                                if (snapshot.hasData) {
-                                                  playbackPosition = snapshot.data;
-                                                  var itemLength = mediaState.mediaItem?.duration;
-                                                  return FractionallySizedBox(
-                                                    alignment: AlignmentDirectional.centerStart,
-                                                    widthFactor: itemLength == null
-                                                        ? 0
-                                                        : max(
-                                                            0,
-                                                            playbackPosition!.inMilliseconds /
-                                                                itemLength.inMilliseconds,
-                                                          ),
-                                                    child: DecoratedBox(
-                                                      decoration: ShapeDecoration(
-                                                        color: elapsedPartBackgroundColor,
-                                                        shape: const RoundedRectangleBorder(
-                                                          borderRadius: BorderRadius.only(
-                                                            topRight: Radius.circular(12),
-                                                            bottomRight: Radius.circular(12),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  );
-                                                } else {
-                                                  return SizedBox.shrink();
-                                                }
-                                              },
-                                            ),
-                                          ),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.max,
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Container(
-                                                height: albumImageSize,
-                                                padding: const EdgeInsets.only(left: 12, right: 4),
-                                                child: Column(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    SizedBox(
-                                                      height: 20,
-                                                      child: OneLineMarqueeHelper(
-                                                        key: ValueKey("${currentTrack.item.id}-$shownTitle"),
-                                                        text: shownTitle,
-                                                        style: TextStyle(
-                                                          fontSize: 16,
-                                                          height: 26 / 20,
-                                                          color: primaryTextColor,
-                                                          fontWeight: Theme.brightnessOf(context) == Brightness.light
-                                                              ? FontWeight.w500
-                                                              : FontWeight.w600,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    Row(
-                                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                      children: [
-                                                        Expanded(
-                                                          child: Text(
-                                                            processArtist(shownArtist, context),
-                                                            style: TextStyle(
-                                                              color: primaryTextColor,
-                                                              fontSize: 13,
-                                                              fontWeight: FontWeight.w400,
-                                                              overflow: TextOverflow.ellipsis,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        if (isLive)
-                                                          const LiveBadge(compact: true)
-                                                        else
-                                                          StreamBuilder<Duration>(
-                                                            stream: audioPosition,
-                                                            initialData: audioHandler.playbackState.value.position,
-                                                            builder: (context, snapshot) {
-                                                              if (snapshot.hasData) {
-                                                                playbackPosition = snapshot.data;
-                                                                final positionFullMinutes =
-                                                                    (playbackPosition?.inMinutes ?? 0) % 60;
-                                                                final positionFullHours =
-                                                                    (playbackPosition?.inHours ?? 0);
-                                                                final positionSeconds =
-                                                                    (playbackPosition?.inSeconds ?? 0) % 60;
-                                                                final durationFullHours =
-                                                                    (mediaState.mediaItem?.duration?.inHours ?? 0);
-                                                                final durationFullMinutes =
-                                                                    (mediaState.mediaItem?.duration?.inMinutes ?? 0) %
-                                                                    60;
-                                                                final durationSeconds =
-                                                                    (mediaState.mediaItem?.duration?.inSeconds ?? 0) %
-                                                                    60;
-                                                                return Semantics.fromProperties(
-                                                                  properties: SemanticsProperties(
-                                                                    label:
-                                                                        "${positionFullHours > 0 ? "$positionFullHours hours " : ""}${positionFullMinutes > 0 ? "$positionFullMinutes minutes " : ""}$positionSeconds seconds of ${durationFullHours > 0 ? "$durationFullHours hours " : ""}${durationFullMinutes > 0 ? "$durationFullMinutes minutes " : ""}$durationSeconds seconds",
-                                                                  ),
-                                                                  excludeSemantics: true,
-                                                                  container: true,
-                                                                  child: Row(
-                                                                    children: [
-                                                                      Text(
-                                                                        printDuration(
-                                                                          playbackPosition,
-                                                                          leadingZeroes: false,
-                                                                        ),
-                                                                        style: TextStyle(
-                                                                          fontSize:
-                                                                              DeviceFormFactorDetector.current.isTv
-                                                                              ? 20
-                                                                              : 14,
-                                                                          fontWeight: FontWeight.w400,
-                                                                          color: primaryTextColor.withValues(
-                                                                            alpha: 0.8,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                      const SizedBox(width: 2),
-                                                                      Text(
-                                                                        '/',
-                                                                        style: TextStyle(
-                                                                          color: primaryTextColor.withValues(
-                                                                            alpha: 0.8,
-                                                                          ),
-                                                                          fontSize:
-                                                                              DeviceFormFactorDetector.current.isTv
-                                                                              ? 20
-                                                                              : 14,
-                                                                          fontWeight: FontWeight.w400,
-                                                                        ),
-                                                                      ),
-                                                                      const SizedBox(width: 2),
-                                                                      Text(
-                                                                        // '3:44',
-                                                                        (mediaState.mediaItem?.duration?.inHours ??
-                                                                                    0.0) >=
-                                                                                1.0
-                                                                            ? "${mediaState.mediaItem?.duration?.inHours.toString()}:${((mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60).toString().padLeft(2, '0')}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}"
-                                                                            : "${mediaState.mediaItem?.duration?.inMinutes.toString()}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}",
-                                                                        style: TextStyle(
-                                                                          color: primaryTextColor.withValues(
-                                                                            alpha: 0.8,
-                                                                          ),
-                                                                          fontSize:
-                                                                              DeviceFormFactorDetector.current.isTv
-                                                                              ? 20
-                                                                              : 14,
-                                                                          fontWeight: FontWeight.w400,
-                                                                        ),
-                                                                      ),
-                                                                    ],
-                                                                  ),
-                                                                );
-                                                              } else {
-                                                                return const SizedBox.shrink();
-                                                              }
-                                                            },
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ],
+                              child: IconButton(
+                                tooltip: AppLocalizations.of(context)!.togglePlaybackButtonTooltip,
+                                onPressed: () {
+                                  FeedbackHelper.feedback(FeedbackType.light);
+                                  unawaited(audioHandler.togglePlayback());
+                                },
+                                color: Colors.white,
+                                icon: Icon(
+                                  mediaState.playbackState.playing
+                                      ? mediaState.fadeState.fadeDirection != FadeDirection.fadeOut
+                                            ? TablerIcons.player_pause
+                                            : TablerIcons.player_play
+                                      : TablerIcons.player_play,
+                                  size: 32,
+                                ),
+                              ),
+                            ),
+                            progress: !ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar)
+                                ? null
+                                : StreamBuilder<Duration>(
+                                    stream: audioPosition,
+                                    initialData: audioHandler.playbackState.value.position,
+                                    builder: (context, snapshot) {
+                                      if (snapshot.hasData) {
+                                        playbackPosition = snapshot.data;
+                                        var itemLength = mediaState.mediaItem?.duration;
+                                        return FractionallySizedBox(
+                                          alignment: AlignmentDirectional.centerStart,
+                                          widthFactor: itemLength == null
+                                              ? 0
+                                              : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
+                                          child: DecoratedBox(
+                                            decoration: ShapeDecoration(
+                                              color: elapsedPartBackgroundColor,
+                                              shape: const RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.only(
+                                                  topRight: Radius.circular(12),
+                                                  bottomRight: Radius.circular(12),
                                                 ),
                                               ),
                                             ),
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.end,
-                                              children: [
-                                                if (!DeviceFormFactorDetector.current.isTv)
-                                                  Padding(
-                                                    padding: const EdgeInsets.only(top: 4.0),
-                                                    child: ConnectDeviceButton(color: primaryTextColor, size: 24),
-                                                  ),
-                                                Padding(
-                                                  padding: const EdgeInsets.only(top: 4.0, right: 4.0),
-                                                  child: AddToPlaylistButton(
-                                                    item: currentTrackBaseItem,
-                                                    queueItem: currentTrack,
-                                                    color: primaryTextColor,
-                                                    size: 28,
-                                                    visualDensity: const VisualDensity(horizontal: -4),
-                                                  ),
-                                                ),
-                                              ],
+                                          ),
+                                        );
+                                      } else {
+                                        return SizedBox.shrink();
+                                      }
+                                    },
+                                  ),
+                            title: OneLineMarqueeHelper(
+                              key: ValueKey("${currentTrack.item.id}-$shownTitle"),
+                              text: shownTitle,
+                              style: TextStyle(
+                                fontSize: 16,
+                                height: 26 / 20,
+                                color: primaryTextColor,
+                                fontWeight: Theme.brightnessOf(context) == Brightness.light
+                                    ? FontWeight.w500
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                            artist: processArtist(shownArtist, context),
+                            time: [
+                              if (isLive)
+                                const LiveBadge(compact: true)
+                              else
+                                StreamBuilder<Duration>(
+                                  stream: audioPosition,
+                                  initialData: audioHandler.playbackState.value.position,
+                                  builder: (context, snapshot) {
+                                    if (snapshot.hasData) {
+                                      playbackPosition = snapshot.data;
+                                      final positionFullMinutes = (playbackPosition?.inMinutes ?? 0) % 60;
+                                      final positionFullHours = (playbackPosition?.inHours ?? 0);
+                                      final positionSeconds = (playbackPosition?.inSeconds ?? 0) % 60;
+                                      final durationFullHours = (mediaState.mediaItem?.duration?.inHours ?? 0);
+                                      final durationFullMinutes = (mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60;
+                                      final durationSeconds = (mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60;
+                                      return Semantics.fromProperties(
+                                        properties: SemanticsProperties(
+                                          label: context.l10n.uiSpokenPosition(
+                                            [
+                                              positionFullHours > 0 ? "$positionFullHours h" : "",
+                                              positionFullMinutes > 0 ? "$positionFullMinutes min" : "",
+                                              "$positionSeconds s",
+                                            ].join(" ").trim(),
+                                            [
+                                              durationFullHours > 0 ? "$durationFullHours h" : "",
+                                              durationFullMinutes > 0 ? "$durationFullMinutes min" : "",
+                                              "$durationSeconds s",
+                                            ].join(" ").trim(),
+                                          ),
+                                        ),
+                                        excludeSemantics: true,
+                                        container: true,
+                                        child: Row(
+                                          children: [
+                                            Text(
+                                              printDuration(playbackPosition, leadingZeroes: false),
+                                              style: TextStyle(
+                                                fontSize: DeviceFormFactorDetector.current.isTv ? 20 : 14,
+                                                fontWeight: FontWeight.w400,
+                                                color: primaryTextColor.withValues(alpha: 0.8),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              '/',
+                                              style: TextStyle(
+                                                color: primaryTextColor.withValues(alpha: 0.8),
+                                                fontSize: DeviceFormFactorDetector.current.isTv ? 20 : 14,
+                                                fontWeight: FontWeight.w400,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              // '3:44',
+                                              (mediaState.mediaItem?.duration?.inHours ?? 0.0) >= 1.0
+                                                  ? "${mediaState.mediaItem?.duration?.inHours.toString()}:${((mediaState.mediaItem?.duration?.inMinutes ?? 0) % 60).toString().padLeft(2, '0')}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}"
+                                                  : "${mediaState.mediaItem?.duration?.inMinutes.toString()}:${((mediaState.mediaItem?.duration?.inSeconds ?? 0) % 60).toString().padLeft(2, '0')}",
+                                              style: TextStyle(
+                                                color: primaryTextColor.withValues(alpha: 0.8),
+                                                fontSize: DeviceFormFactorDetector.current.isTv ? 20 : 14,
+                                                fontWeight: FontWeight.w400,
+                                              ),
                                             ),
                                           ],
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                                      );
+                                    } else {
+                                      return const SizedBox.shrink();
+                                    }
+                                  },
+                                ),
+                            ],
+                            trailing: [
+                              if (!DeviceFormFactorDetector.current.isTv)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4.0),
+                                  child: ConnectDeviceButton(color: primaryTextColor, size: 24),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4.0, right: 4.0),
+                                child: AddToPlaylistButton(
+                                  item: currentTrackBaseItem,
+                                  queueItem: currentTrack,
+                                  color: primaryTextColor,
+                                  size: 28,
+                                  visualDensity: const VisualDensity(horizontal: -4),
+                                ),
                               ),
-                            ),
+                            ],
                           );
                         } else {
                           return const SizedBox.shrink();

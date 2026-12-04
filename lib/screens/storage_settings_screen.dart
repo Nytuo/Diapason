@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'dart:io' hide Platform;
 import 'package:diapason/utils/platform.dart';
@@ -111,7 +112,7 @@ class _StorageSettingsScreenState extends ConsumerState<StorageSettingsScreen> {
               subtitle: AppLocalizations.of(context)!.storageStreamedSubtitle,
               measure: () => GetIt.instance<StreamCacheService>().currentSizeBytes(),
               onClear: () => _clear(
-                "Streamed track cache",
+                context.l10n.uiStreamedTrackCache,
                 AppLocalizations.of(context)!.storageWhatStream,
                 () => GetIt.instance<StreamCacheService>().clear(),
               ),
@@ -123,8 +124,11 @@ class _StorageSettingsScreenState extends ConsumerState<StorageSettingsScreen> {
               title: AppLocalizations.of(context)!.storageCoverArt,
               subtitle: AppLocalizations.of(context)!.storageCoverArtSubtitle,
               measure: widget.coverArtBytes,
-              onClear: () =>
-                  _clear("Cover art cache", AppLocalizations.of(context)!.storageWhatCoverArt, widget.clearCoverArt),
+              onClear: () => _clear(
+                context.l10n.uiCoverArtCache,
+                AppLocalizations.of(context)!.storageWhatCoverArt,
+                widget.clearCoverArt,
+              ),
             ),
             _SizeTile(
               key: ValueKey("logs$_generation"),
@@ -133,7 +137,7 @@ class _StorageSettingsScreenState extends ConsumerState<StorageSettingsScreen> {
               subtitle: AppLocalizations.of(context)!.storageLogsSubtitle,
               measure: _logBytes,
               clearLabel: AppLocalizations.of(context)!.storageDeleteOld,
-              onClear: () => _clear("Old log", AppLocalizations.of(context)!.storageWhatOldLog, () async {
+              onClear: () => _clear(context.l10n.uiOldLog, AppLocalizations.of(context)!.storageWhatOldLog, () async {
                 final old = await _logFile("diapason-logs-old.txt");
                 if (old.existsSync()) await old.delete();
               }),

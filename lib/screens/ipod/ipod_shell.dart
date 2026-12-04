@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:diapason/components/album_image.dart';
 import 'package:diapason/models/finamp_models.dart';
@@ -190,8 +191,8 @@ class _IpodListState extends State<_IpodList> {
 
     if (screen.isLoading) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     if (screen.rows.isEmpty) {
-      return const Center(
-        child: Text("Empty", style: TextStyle(fontSize: 13, color: Colors.black54)),
+      return Center(
+        child: Text(context.l10n.uiEmpty, style: TextStyle(fontSize: 13, color: Colors.black54)),
       );
     }
 
@@ -270,7 +271,7 @@ class _IpodNowPlaying extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                track?.name ?? "Nothing playing",
+                track?.name ?? context.l10n.uiNothingPlaying,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1F1F1F)),

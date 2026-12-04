@@ -153,6 +153,6 @@ Diapason is licensed under the **Mozilla Public License 2.0**, the same licence 
 
 ## More from the Diapason familly
 
-[Diapason Uploader](https://github.com/Nytuo/diapason-uploader) is a sidecar for your server for uploading music to your servers. This is what is used by the uploader functionality to feed your music server with the music you retrieve (like from YouTube).
+[Diapason Sidecar](https://github.com/Nytuo/diapason-sidecar) is an optional companion service that runs next to your music server. It adds the music you retrieve (like from YouTube) to your server's library and, if you switch it on, writes tags into the files of Navidrome and Subsonic libraries.
 
 [Diapason Apple](https://github.com/Nytuo/diapason_apple) The home of the Apple devices native implementation for Apple TV and Apple Watch.

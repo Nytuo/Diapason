@@ -22,7 +22,7 @@ void main() {
     env.updateSettings((s) {
       s.crossfadeSeconds = 7;
       s.lastFmSessionKey = "secret-session";
-      s.uploaderToken = "secret-token";
+      s.sidecarToken = "secret-token";
     });
 
     final bytes = await BackupService.encodeSettings(FinampSettingsHelper.finampSettings, includeSignIns: true);
@@ -30,7 +30,7 @@ void main() {
 
     expect(restored.crossfadeSeconds, 7);
     expect(restored.lastFmSessionKey, "secret-session");
-    expect(restored.uploaderToken, "secret-token");
+    expect(restored.sidecarToken, "secret-token");
   });
 
   test('a backup without sign-ins drops the secrets but leaves the live settings alone', () async {
@@ -57,7 +57,7 @@ void main() {
       ..crossfadeSeconds = 9
       ..downloadLocationsMap = {}
       ..lastFmSessionKey = ""
-      ..uploaderToken = "theirs";
+      ..sidecarToken = "theirs";
 
     final merged = BackupService.mergeForThisDevice(restored, current);
 
@@ -65,7 +65,7 @@ void main() {
     expect(merged.downloadLocationsMap.keys, current.downloadLocationsMap.keys);
     expect(merged.screenSize?.sizeX, 500);
     expect(merged.lastFmSessionKey, "mine", reason: "an empty secret in the backup doesn't sign this device out");
-    expect(merged.uploaderToken, "theirs");
+    expect(merged.sidecarToken, "theirs");
   });
 
   group('the file itself', () {

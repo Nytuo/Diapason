@@ -73,10 +73,8 @@ class WordSyncedLyricsToggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SwitchListTile.adaptive(
-      title: const Text("Word-by-word lyrics"),
-      subtitle: const Text(
-        "When your server only has line lyrics, look for word-timed ones in the community AMLL lyrics database.",
-      ),
+      title: Text(context.l10n.uiWordByWordLyrics),
+      subtitle: Text(context.l10n.uiWhenYourServerOnlyHasLine),
       value: ref.watch(finampSettingsProvider.wordSyncedLyricsEnabled),
       onChanged: FinampSetters.setWordSyncedLyricsEnabled,
     );
@@ -89,10 +87,8 @@ class NeteaseLyricsToggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SwitchListTile.adaptive(
-      title: const Text("Word-by-word lyrics from NetEase"),
-      subtitle: const Text(
-        "Covers far more songs. Sends the title and artist of what you play to NetEase Cloud Music (unofficial).",
-      ),
+      title: Text(context.l10n.uiWordByWordLyricsFromNetease),
+      subtitle: Text(context.l10n.uiCoversFarMoreSongsSendsThe),
       value: ref.watch(finampSettingsProvider.neteaseLyricsEnabled),
       onChanged: FinampSetters.setNeteaseLyricsEnabled,
     );

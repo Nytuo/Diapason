@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
@@ -168,7 +169,7 @@ class _DesktopVisualizerPageState extends ConsumerState<DesktopVisualizerPage> {
                                 onPressed: _toggleCycle,
                               ),
                               IconButton(
-                                tooltip: "Fine-tune this preset",
+                                tooltip: context.l10n.uiFineTuneThisPreset,
                                 color: Colors.white,
                                 icon: const Icon(TablerIcons.adjustments),
                                 onPressed: () => showMilkdropTuningDialog(context, _preset.value),

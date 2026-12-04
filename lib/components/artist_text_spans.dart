@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:flutter/gestures.dart';
@@ -15,7 +16,9 @@ List<TextSpan> getArtistsTextSpans(BaseItemDto item, BuildContext context, bool 
   List<NameIdPair>? artists = item.type == "MusicAlbum" ? item.albumArtists : item.artistItems;
 
   if (artists?.isEmpty ?? true) {
-    separatedArtistTextSpans = [TextSpan(text: "Unknown Artist", style: Theme.of(context).textTheme.bodyMedium)];
+    separatedArtistTextSpans = [
+      TextSpan(text: context.l10n.uiUnknownArtist, style: Theme.of(context).textTheme.bodyMedium),
+    ];
   } else {
     artists
         ?.map(

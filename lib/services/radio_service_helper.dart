@@ -18,6 +18,7 @@ import 'package:diapason/services/item_helper.dart';
 import 'package:diapason/services/jellyfin_api_helper.dart';
 import 'package:diapason/services/music_player_background_task.dart';
 import 'package:diapason/services/queue_service.dart';
+import 'package:diapason/services/recommendation/recommendation_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -44,6 +45,44 @@ int calculateRadioTracksNeeded() {
     return max(0, minUpcomingRadioTracks - queueSize);
   }
   return 0;
+}
+
+/// Continuous mode needs one request per track, so it queues in small batches instead of waiting for all of them.
+const int _continuousBatchSize = 3;
+
+/// A request that hasn't answered by then (tunnel, dead zone) must not block the radio.
+const Duration _similarTracksTimeout = Duration(seconds: 20);
+
+/// How many tracks to generate in one pass, so that the first ones reach the queue quickly.
+int radioBatchSize(RadioMode mode, {required int needed, required int upcoming}) {
+  if (mode != RadioMode.continuous) return needed;
+  // nothing left to play: queue a single track as fast as possible
+  return min(needed, upcoming == 0 ? 1 : _continuousBatchSize);
+}
+
+/// Chains [count] tracks, each one similar to the previous one. Whatever was found before a failure is kept. If
+/// [seed] leads nowhere at all, [fallbacks] are tried in its place, with `relaxed` set to allow older repeats.
+Future<List<BaseItemDto>> chainSimilarTracks({
+  required BaseItemDto seed,
+  required List<BaseItemDto> fallbacks,
+  required int count,
+  required Future<List<BaseItemDto>> Function(BaseItemDto reference, List<BaseItemDto> chain, bool relaxed) similar,
+}) async {
+  for (final (index, start) in [seed, ...fallbacks].indexed) {
+    final chain = <BaseItemDto>[start];
+    while (chain.length <= count) {
+      try {
+        final sample = await similar(chain.last, chain, index > 0);
+        if (sample.isEmpty) break;
+        chain.add(sample.first);
+      } catch (e) {
+        _radioLogger.warning("Failed to find a track similar to ${chain.last.name}: $e");
+        break;
+      }
+    }
+    if (chain.length > 1) return chain.sublist(1);
+  }
+  return [];
 }
 
 final List<DateTime> _radioCallTimestamps = [];
@@ -88,16 +127,21 @@ Future<void> maybeAddRadioTracks() async {
     _radioCallTimestamps.add(now);
 
     _radioLogger.fine("$radioTracksNeeded new radio tracks are needed");
+    final batchSize = radioBatchSize(
+      _radioCacheStateStream.value!.radioMode,
+      needed: radioTracksNeeded,
+      upcoming: currentQueue.nextUp.length + currentQueue.queue.length,
+    );
 
     var localResult = _radioCacheStateStream.value!.copyWith(generating: true);
     _radioCacheStateStream.add(localResult);
-    if (localResult.tracks.length < radioTracksNeeded) {
+    if (localResult.tracks.length < batchSize) {
       _radioLogger.finer("Radio cache exhausted, generating new radio tracks");
       try {
         // generate new tracks, passing the existing cache to avoid generating duplicates in some modes
         // we still want to add the new tracks tot he existing cache instead of replacing, so that modes like reshuffle don't break
         final generatedTracks = await generateRadioTracks(
-          radioTracksNeeded - localResult.tracks.length,
+          batchSize - localResult.tracks.length,
           cachedTracks: localResult.tracks,
         );
         localResult.tracks.addAll(generatedTracks);
@@ -112,7 +156,7 @@ Future<void> maybeAddRadioTracks() async {
     }
     final tracksToAddCount = min(switch (localResult.radioMode) {
       RadioMode.albumMix => localResult.tracks.length, // album mix returns full albums, and those should stay together
-      _ => radioTracksNeeded,
+      _ => batchSize,
     }, localResult.tracks.length);
     final tracksToAdd = localResult.tracks.take(tracksToAddCount);
     final tracksToCache = localResult.tracks.skip(tracksToAddCount);
@@ -158,6 +202,9 @@ Future<void> maybeAddRadioTracks() async {
           if (identical(localResult, _radioCacheStateStream.value)) {
             _radioCacheStateStream.add(localResult.copyWith(tracks: tracksToCache.toList(), queueing: false));
           }
+          await GetIt.instance<MusicPlayerBackgroundTask>().resumeAfterRadioRefill();
+          // a batch may not have filled the queue yet
+          if (batchSize < radioTracksNeeded) unawaited(maybeAddRadioTracks());
         }
       }
     }
@@ -413,33 +460,32 @@ Future<List<BaseItemDto>> generateRadioTracks(
     // extra tracks to randomly choose from to introduce non-determinism
     final randomnessExtraTracks = 5 + (minNumTracks * 1.5).ceil();
 
-    List<BaseItemDto> continuousTracks = [actualSeed];
-    // we fetch tracks one-by-one to be truly continuous from the start. for that we use the while loop and only ever fetch a single track at a time.
-    while (continuousTracks.length < minNumTracks + 1) {
-      final continuousTracksSample = await _getSimilarTracks(
-        // use the last track as the reference so that the radio flows better
-        // if we use the current tracks it always alternates between similar tracks because there's a delay of [minUpcomingRadioTracks] before the related track is played
-        // [seedItem] is only used for generating tracks if there's no queue yet
-        referenceItem: continuousTracks.last,
+    final earlierTracks = forNewQueue
+        ? <BaseItemDto>[]
+        : currentQueue.fullQueue.reversed.map((e) => e.baseItem).where((e) => e.id != actualSeed.id).take(3).toList();
+    final upcoming = currentQueue.nextUp.length + currentQueue.queue.length;
+
+    // we fetch tracks one-by-one to be truly continuous from the start
+    return chainSimilarTracks(
+      seed: actualSeed,
+      fallbacks: earlierTracks,
+      count: minNumTracks,
+      // use the last track as the reference so that the radio flows better
+      // if we use the current tracks it always alternates between similar tracks because there's a delay of [minUpcomingRadioTracks] before the related track is played
+      similar: (reference, chain, relaxed) => _getSimilarTracks(
+        referenceItem: reference,
         minNumTracks: 1,
-        additionalExistingTracks: cachedTracks + continuousTracks,
-        maxAttempts: 10,
+        additionalExistingTracks: cachedTracks + chain,
+        maxAttempts: 4,
         randomnessExtraTracks: randomnessExtraTracks,
-        // filter out recent tracks within 90 minutes
-        repetitionThresholdTracks: currentQueue.getTrackCountWithinDuration(Duration(minutes: 90)),
+        // filter out recent tracks within 90 minutes, or only the closest ones when stuck
+        repetitionThresholdTracks: relaxed
+            ? upcoming + 5
+            : currentQueue.getTrackCountWithinDuration(Duration(minutes: 90)),
         // don't use old queue to filter out tracks if we're starting a new queue
         disableDuplicateFiltering: forNewQueue,
-      );
-      if (continuousTracksSample.isEmpty) {
-        _radioLogger.warning("Failed to find similar track to ${continuousTracks.last.name}. Aborting.");
-        break;
-      } else {
-        continuousTracks.add(continuousTracksSample.first);
-      }
-    }
-    // remove actualSeed from list start
-    continuousTracks.removeAt(0);
-    return continuousTracks;
+      ),
+    );
   }
 
   Future<List<BaseItemDto>> albumMixMode() async {
@@ -547,8 +593,11 @@ Future<List<BaseItemDto>> generateRadioTracks(
               continue;
             }
             if (GetIt.instance<BackendRegistry>().forItemId(seedId) is! JellyfinBackend) {
-              fallbackMode = AlbumMixFallbackModes.artistAlbums;
-              continue;
+              similarAlbums = await RecommendationService.instance.similarAlbums(
+                actualSeed,
+                limit: 1 + randomnessExtraAlbums + min(additionalAlbums, 20),
+              );
+              break;
             }
             similarAlbums =
                 await jellyfinApiHelper.getSimilarAlbums(
@@ -685,8 +734,8 @@ Future<List<BaseItemDto>> _getSimilarTracks({
   assert(!FinampSettingsHelper.finampSettings.isOffline, "Similar tracks not available while offline");
 
   final backend = GetIt.instance<BackendRegistry>().forItem(referenceItem);
-  if (backend == null || !backend.capabilities.instantMix) {
-    _radioLogger.fine("'${referenceItem.name}' comes from a source with no similar tracks; not looking for any.");
+  if (backend == null) {
+    _radioLogger.fine("'${referenceItem.name}' comes from no known source; not looking for similar tracks.");
     return [];
   }
 
@@ -702,7 +751,9 @@ Future<List<BaseItemDto>> _getSimilarTracks({
     final trackLimit = minNumTracks + skippedTracks + filterExtraTracks + randomnessExtraTracks + attemptExtraTracks;
     _radioLogger.finer("Fetching (up to) $trackLimit similar tracks for reference item '${referenceItem.name}'.");
 
-    final items = await GetIt.instance<AggregateBackend>().getInstantMix(referenceItem, limit: trackLimit);
+    final items = await GetIt.instance<AggregateBackend>()
+        .getInstantMix(referenceItem, limit: trackLimit)
+        .timeout(_similarTracksTimeout);
     List<BaseItemDto> filteredSample = [];
     if (items.isNotEmpty) {
       filteredSample.addAll(items);

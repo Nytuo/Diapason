@@ -1,5 +1,6 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/services/youtube_service.dart';
-import 'package:diapason/services/uploader/youtube_library_import.dart';
+import 'package:diapason/services/sidecar/youtube_library_import.dart';
 import 'dart:async';
 
 import 'package:diapason/models/finamp_models.dart';
@@ -108,9 +109,7 @@ class _NewPlaylistDialogState extends State<NewPlaylistDialog> {
                 await importer.addToPlaylist(playlist, tracks);
               }());
             } else {
-              GlobalSnackbar.message(
-                (_) => "YouTube tracks need the uploader to go into a playlist. Set it up in Settings first.",
-              );
+              GlobalSnackbar.message((c) => c.l10n.uiYoutubeTracksNeedTheSidecarTo);
             }
           }
 

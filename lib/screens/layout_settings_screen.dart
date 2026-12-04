@@ -1,3 +1,4 @@
+import 'package:diapason/services/album_colors_prefs.dart';
 import 'package:diapason/utils/platform.dart';
 import 'dart:math';
 
@@ -92,6 +93,14 @@ class _LayoutSettingsScreenState extends ConsumerState<LayoutSettingsScreen> {
           const UseMonochromeIcon(),
           const AccentColorSelector(),
           const AutomaticAccentColorSelector(),
+          Consumer(
+            builder: (context, ref, _) => SwitchListTile.adaptive(
+              title: Text(context.l10n.albumColorsTitle),
+              subtitle: Text(context.l10n.albumColorsSubtitle),
+              value: ref.watch(albumColorsProvider),
+              onChanged: ref.read(albumColorsProvider.notifier).set,
+            ),
+          ),
           if (isDesktop) ...[
             const Divider(),
             const DesktopStyleSettings(),

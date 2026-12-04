@@ -3684,12 +3684,12 @@
     "@settingsYoutubeSubtitle": {
         "description": "Settings home screen text"
     },
-    "settingsUploader": "Uploader",
-    "@settingsUploader": {
+    "settingsSidecar": "Sidecar",
+    "@settingsSidecar": {
         "description": "Settings home screen text"
     },
-    "settingsUploaderSubtitle": "Send tracks to your server's library",
-    "@settingsUploaderSubtitle": {
+    "settingsSidecarSubtitle": "Send tracks to your server's library",
+    "@settingsSidecarSubtitle": {
         "description": "Settings home screen text"
     },
     "settingsScrobbling": "Scrobbling",
@@ -3869,7 +3869,7 @@
             }
         }
     },
-    "settingsAboutProjectBody": "Diapason started as a fork of Finamp, the open-source Jellyfin music player, but it has since diverged and is now an independent project with its own roadmap and architecture: several music sources (Jellyfin, Plex, Subsonic, local files), YouTube through yt-dlp, an uploader for your server's library, and desktop apps.\n\nIt is not affiliated with, endorsed by or supported by the Finamp project, so please report issues to Diapason rather than to Finamp. Thanks to Finamp's contributors for the foundation it was built on.",
+    "settingsAboutProjectBody": "Diapason started as a fork of Finamp, the open-source Jellyfin music player, but it has since diverged and is now an independent project with its own roadmap and architecture: several music sources (Jellyfin, Plex, Subsonic, local files), YouTube through yt-dlp, a sidecar for your server's library, and desktop apps.\n\nIt is not affiliated with, endorsed by or supported by the Finamp project, so please report issues to Diapason rather than to Finamp. Thanks to Finamp's contributors for the foundation it was built on.",
     "@settingsAboutProjectBody": {
         "description": "Body of the 'About this project' paragraph in the about dialog"
     },
@@ -3927,7 +3927,7 @@
     "@ytdlpTitle": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpIntro": "Diapason uses yt-dlp for everything YouTube — search, playback and recommendations. It can run on this computer or on your diapason-uploader, and unlike a built-in library it updates itself whenever YouTube changes.",
+    "ytdlpIntro": "Diapason uses yt-dlp for everything YouTube — search, playback and recommendations. It can run on this computer or on your diapason-sidecar, and unlike a built-in library it updates itself whenever YouTube changes.",
     "@ytdlpIntro": {
         "description": "yt-dlp (YouTube) settings screen"
     },
@@ -3935,12 +3935,12 @@
     "@ytdlpSaveSettings": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpUnsupportedDevice": "This device can't run yt-dlp itself, so YouTube works through your diapason-uploader. Connect one with its YouTube feature turned on.",
+    "ytdlpUnsupportedDevice": "This device can't run yt-dlp itself, so YouTube works through your diapason-sidecar. Connect one with its YouTube feature turned on.",
     "@ytdlpUnsupportedDevice": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpUploaderSettings": "Uploader settings",
-    "@ytdlpUploaderSettings": {
+    "ytdlpSidecarSettings": "Sidecar settings",
+    "@ytdlpSidecarSettings": {
         "description": "yt-dlp (YouTube) settings screen"
     },
     "ytdlpSectionInApp": "In the app",
@@ -3992,12 +3992,12 @@
     "@ytdlpUsingLocal": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpUsingUploader": "Using the yt-dlp on your uploader.",
-    "@ytdlpUsingUploader": {
+    "ytdlpUsingSidecar": "Using the yt-dlp on your sidecar.",
+    "@ytdlpUsingSidecar": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpUsingUploaderVersion": "Using the yt-dlp on your uploader ({version}).",
-    "@ytdlpUsingUploaderVersion": {
+    "ytdlpUsingSidecarVersion": "Using the yt-dlp on your sidecar ({version}).",
+    "@ytdlpUsingSidecarVersion": {
         "description": "yt-dlp (YouTube) settings screen",
         "placeholders": {
             "version": {
@@ -4131,12 +4131,12 @@
     "@ytdlpAutoUpdateSubtitle": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpPreferUploader": "Use only my uploader's yt-dlp",
-    "@ytdlpPreferUploader": {
+    "ytdlpPreferSidecar": "Use only my sidecar's yt-dlp",
+    "@ytdlpPreferSidecar": {
         "description": "yt-dlp (YouTube) settings screen"
     },
-    "ytdlpPreferUploaderSubtitle": "Search, stream and add to library with the one on your server, even when this computer has its own. Otherwise this computer's yt-dlp fetches the track and sends it to your uploader.",
-    "@ytdlpPreferUploaderSubtitle": {
+    "ytdlpPreferSidecarSubtitle": "Search, stream and add to library with the one on your server, even when this computer has its own. Otherwise this computer's yt-dlp fetches the track and sends it to your sidecar.",
+    "@ytdlpPreferSidecarSubtitle": {
         "description": "yt-dlp (YouTube) settings screen"
     },
     "ytdlpAudioFormat": "Audio format",
@@ -4424,34 +4424,34 @@
     "@visualizerPreviewIdle": {
         "description": "Visualizer settings screen"
     },
-    "uploaderConnectedYtdlp": "Connected. YouTube is available (yt-dlp {version}).",
-    "@uploaderConnectedYtdlp": {
-        "description": "Uploader settings screen",
+    "sidecarConnectedYtdlp": "Connected. YouTube is available (yt-dlp {version}).",
+    "@sidecarConnectedYtdlp": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "version": {
                 "type": "String"
             }
         }
     },
-    "uploaderUnknownVersion": "version unknown",
-    "@uploaderUnknownVersion": {
-        "description": "Uploader settings screen"
+    "sidecarUnknownVersion": "version unknown",
+    "@sidecarUnknownVersion": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderNoJsRuntime": " The server has no JavaScript runtime, so some videos may fail.",
-    "@uploaderNoJsRuntime": {
-        "description": "Uploader settings screen"
+    "sidecarNoJsRuntime": " The server has no JavaScript runtime, so some videos may fail.",
+    "@sidecarNoJsRuntime": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderConnectedYtdlpOff": "Connected. YouTube is turned off on the server.",
-    "@uploaderConnectedYtdlpOff": {
-        "description": "Uploader settings screen"
+    "sidecarConnectedYtdlpOff": "Connected. YouTube is turned off on the server.",
+    "@sidecarConnectedYtdlpOff": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderSetAddress": "Enter an uploader address first.",
-    "@uploaderSetAddress": {
-        "description": "Uploader settings screen"
+    "sidecarSetAddress": "Enter a sidecar address first.",
+    "@sidecarSetAddress": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderUploadingProgress": "Uploading {current} of {total} — {name}",
-    "@uploaderUploadingProgress": {
-        "description": "Uploader settings screen",
+    "sidecarUploadingProgress": "Uploading {current} of {total} — {name}",
+    "@sidecarUploadingProgress": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "current": {
                 "type": "int"
@@ -4464,203 +4464,203 @@
             }
         }
     },
-    "uploaderSaved": "Saved",
-    "@uploaderSaved": {
-        "description": "Uploader settings screen"
+    "sidecarSaved": "Saved",
+    "@sidecarSaved": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderUsing": "Using {name}. Paste its token below, then tap Save.",
-    "@uploaderUsing": {
-        "description": "Uploader settings screen",
+    "sidecarUsing": "Using {name}. Paste its token below, then tap Save.",
+    "@sidecarUsing": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "name": {
                 "type": "String"
             }
         }
     },
-    "uploaderPaired": "Paired with {name}",
-    "@uploaderPaired": {
-        "description": "Uploader settings screen",
+    "sidecarPaired": "Paired with {name}",
+    "@sidecarPaired": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "name": {
                 "type": "String"
             }
         }
     },
-    "uploaderPasteTokenInstead": "{message} You can paste its token below instead.",
-    "@uploaderPasteTokenInstead": {
-        "description": "Uploader settings screen",
+    "sidecarPasteTokenInstead": "{message} You can paste its token below instead.",
+    "@sidecarPasteTokenInstead": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "message": {
                 "type": "String"
             }
         }
     },
-    "uploaderPairingOpen": "Pairing is open for a few minutes. Tap “Pair” in the other device's app.",
-    "@uploaderPairingOpen": {
-        "description": "Uploader settings screen"
+    "sidecarPairingOpen": "Pairing is open for a few minutes. Tap “Pair” in the other device's app.",
+    "@sidecarPairingOpen": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderTitle": "Uploader",
-    "@uploaderTitle": {
-        "description": "Uploader settings screen"
+    "sidecarTitle": "Sidecar",
+    "@sidecarTitle": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderIntro": "Navidrome and Plex can't be added to from the app. The diapason-uploader on your server can. It puts tracks into your library: files from this device, tracks you download, or songs from YouTube.",
-    "@uploaderIntro": {
-        "description": "Uploader settings screen"
+    "sidecarIntro": "Navidrome and Plex can't be added to from the app. The diapason-sidecar on your server can. It puts tracks into your library: files from this device, tracks you download, or songs from YouTube.",
+    "@sidecarIntro": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderUploadDownloaded": "Upload downloaded tracks",
-    "@uploaderUploadDownloaded": {
-        "description": "Uploader settings screen"
+    "sidecarUploadDownloaded": "Upload downloaded tracks",
+    "@sidecarUploadDownloaded": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderFoundOnNetwork": "Found on your network",
-    "@uploaderFoundOnNetwork": {
-        "description": "Uploader settings screen"
+    "sidecarFoundOnNetwork": "Found on your network",
+    "@sidecarFoundOnNetwork": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderOneTapPair": "{url} • one tap to pair",
-    "@uploaderOneTapPair": {
-        "description": "Uploader settings screen",
+    "sidecarOneTapPair": "{url} • one tap to pair",
+    "@sidecarOneTapPair": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "url": {
                 "type": "String"
             }
         }
     },
-    "uploaderPair": "Pair",
-    "@uploaderPair": {
-        "description": "Uploader settings screen"
+    "sidecarPair": "Pair",
+    "@sidecarPair": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderUse": "Use",
-    "@uploaderUse": {
-        "description": "Uploader settings screen"
+    "sidecarUse": "Use",
+    "@sidecarUse": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderLooking": "Looking for uploaders on your network…",
-    "@uploaderLooking": {
-        "description": "Uploader settings screen"
+    "sidecarLooking": "Looking for sidecars on your network…",
+    "@sidecarLooking": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderRemoteAddress": "Remote address",
-    "@uploaderRemoteAddress": {
-        "description": "Uploader settings screen"
+    "sidecarRemoteAddress": "Remote address",
+    "@sidecarRemoteAddress": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderRemoteHelper": "For when you're away from home. Your server can fill this in (DIAPASON_PUBLIC_URL).",
-    "@uploaderRemoteHelper": {
-        "description": "Uploader settings screen"
+    "sidecarRemoteHelper": "For when you're away from home. Your server can fill this in (DIAPASON_PUBLIC_URL).",
+    "@sidecarRemoteHelper": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderLocalAddress": "Home network address",
-    "@uploaderLocalAddress": {
-        "description": "Uploader settings screen"
+    "sidecarLocalAddress": "Home network address",
+    "@sidecarLocalAddress": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderLocalHelper": "Tried first. If it doesn't answer, the remote address is used. Filled in when you pair.",
-    "@uploaderLocalHelper": {
-        "description": "Uploader settings screen"
+    "sidecarLocalHelper": "Tried first. If it doesn't answer, the remote address is used. Filled in when you pair.",
+    "@sidecarLocalHelper": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderToken": "Access token",
-    "@uploaderToken": {
-        "description": "Uploader settings screen"
+    "sidecarToken": "Access token",
+    "@sidecarToken": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderWhereMayUpload": "Allowed networks",
-    "@uploaderWhereMayUpload": {
-        "description": "Uploader settings screen"
+    "sidecarWhereMayUpload": "Allowed networks",
+    "@sidecarWhereMayUpload": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderLocalOnly": "Local network only",
-    "@uploaderLocalOnly": {
-        "description": "Uploader settings screen"
+    "sidecarLocalOnly": "Local network only",
+    "@sidecarLocalOnly": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderLocalOnlySubtitle": "Only private addresses and .local names. Safest.",
-    "@uploaderLocalOnlySubtitle": {
-        "description": "Uploader settings screen"
+    "sidecarLocalOnlySubtitle": "Only private addresses and .local names. Safest.",
+    "@sidecarLocalOnlySubtitle": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderAnywhere": "Anywhere",
-    "@uploaderAnywhere": {
-        "description": "Uploader settings screen"
+    "sidecarAnywhere": "Anywhere",
+    "@sidecarAnywhere": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderAnywhereSubtitle": "Also allows the internet. Addresses outside your network must use https://.",
-    "@uploaderAnywhereSubtitle": {
-        "description": "Uploader settings screen"
+    "sidecarAnywhereSubtitle": "Also allows the internet. Addresses outside your network must use https://.",
+    "@sidecarAnywhereSubtitle": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderPartialBlock": "One address is blocked, so it will be skipped: {reason}",
-    "@uploaderPartialBlock": {
-        "description": "Uploader settings screen",
+    "sidecarPartialBlock": "One address is blocked, so it will be skipped: {reason}",
+    "@sidecarPartialBlock": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "reason": {
                 "type": "String"
             }
         }
     },
-    "uploaderCleartext": "This connection isn't encrypted. That's fine at home or inside a VPN you trust. Otherwise, use https.",
-    "@uploaderCleartext": {
-        "description": "Uploader settings screen"
+    "sidecarCleartext": "This connection isn't encrypted. That's fine at home or inside a VPN you trust. Otherwise, use https.",
+    "@sidecarCleartext": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderAlreadySecure": "My connection is already secure",
-    "@uploaderAlreadySecure": {
-        "description": "Uploader settings screen"
+    "sidecarAlreadySecure": "My connection is already secure",
+    "@sidecarAlreadySecure": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderAlreadySecureSubtitle": "I reach this server through a VPN or encrypted tunnel (WireGuard, Tailscale, SSH), so plain http:// is fine.",
-    "@uploaderAlreadySecureSubtitle": {
-        "description": "Uploader settings screen"
+    "sidecarAlreadySecureSubtitle": "I reach this server through a VPN or encrypted tunnel (WireGuard, Tailscale, SSH), so plain http:// is fine.",
+    "@sidecarAlreadySecureSubtitle": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderSave": "Save",
-    "@uploaderSave": {
-        "description": "Uploader settings screen"
+    "sidecarSave": "Save",
+    "@sidecarSave": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderTestConnection": "Test connection",
-    "@uploaderTestConnection": {
-        "description": "Uploader settings screen"
+    "sidecarTestConnection": "Test connection",
+    "@sidecarTestConnection": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderAllowPairing": "Allow another device to pair",
-    "@uploaderAllowPairing": {
-        "description": "Uploader settings screen"
+    "sidecarAllowPairing": "Allow another device to pair",
+    "@sidecarAllowPairing": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderWifiOnly": "Upload automatically only on Wi-Fi",
-    "@uploaderWifiOnly": {
-        "description": "Uploader settings screen"
+    "sidecarWifiOnly": "Upload automatically only on Wi-Fi",
+    "@sidecarWifiOnly": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderWifiOnlySubtitle": "Downloaded tracks wait instead of using mobile data. Uploads you start yourself always go through.",
-    "@uploaderWifiOnlySubtitle": {
-        "description": "Uploader settings screen"
+    "sidecarWifiOnlySubtitle": "Downloaded tracks wait instead of using mobile data. Uploads you start yourself always go through.",
+    "@sidecarWifiOnlySubtitle": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderFromDevice": "Upload files",
-    "@uploaderFromDevice": {
-        "description": "Uploader settings screen"
+    "sidecarFromDevice": "Upload files",
+    "@sidecarFromDevice": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderFromDeviceBody": "Pick audio files on this device and send them to your server's library.",
-    "@uploaderFromDeviceBody": {
-        "description": "Uploader settings screen"
+    "sidecarFromDeviceBody": "Pick audio files on this device and send them to your server's library.",
+    "@sidecarFromDeviceBody": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderChooseFiles": "Choose files",
-    "@uploaderChooseFiles": {
-        "description": "Uploader settings screen"
+    "sidecarChooseFiles": "Choose files",
+    "@sidecarChooseFiles": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderYoutubeSection": "YouTube",
-    "@uploaderYoutubeSection": {
-        "description": "Uploader settings screen"
+    "sidecarYoutubeSection": "YouTube",
+    "@sidecarYoutubeSection": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderYoutubeSwitch": "Use your server for YouTube",
-    "@uploaderYoutubeSwitch": {
-        "description": "Uploader settings screen"
+    "sidecarYoutubeSwitch": "Use your server for YouTube",
+    "@sidecarYoutubeSwitch": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderYoutubeOk": "Search, play and download YouTube through your server. It keeps itself up to date, and this device never contacts YouTube directly.",
-    "@uploaderYoutubeOk": {
-        "description": "Uploader settings screen"
+    "sidecarYoutubeOk": "Search, play and download YouTube through your server. It keeps itself up to date, and this device never contacts YouTube directly.",
+    "@sidecarYoutubeOk": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderYoutubeUnavailable": "Not available right now: {problem}",
-    "@uploaderYoutubeUnavailable": {
-        "description": "Uploader settings screen",
+    "sidecarYoutubeUnavailable": "Not available right now: {problem}",
+    "@sidecarYoutubeUnavailable": {
+        "description": "Sidecar settings screen",
         "placeholders": {
             "problem": {
                 "type": "String"
             }
         }
     },
-    "uploaderUnreachable": "the uploader can't be reached.",
-    "@uploaderUnreachable": {
-        "description": "Uploader settings screen"
+    "sidecarUnreachable": "the sidecar can't be reached.",
+    "@sidecarUnreachable": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderYoutubeOff": "YouTube is turned off on your uploader. Set DIAPASON_YTDLP_ENABLED=true on the server to enable it.",
-    "@uploaderYoutubeOff": {
-        "description": "Uploader settings screen"
+    "sidecarYoutubeOff": "YouTube is turned off on your sidecar. Set DIAPASON_YTDLP_ENABLED=true on the server to enable it.",
+    "@sidecarYoutubeOff": {
+        "description": "Sidecar settings screen"
     },
-    "uploaderUploadDownloadedSubtitle": "Send tracks you download here to your server's library.",
-    "@uploaderUploadDownloadedSubtitle": {
-        "description": "Uploader settings screen"
+    "sidecarUploadDownloadedSubtitle": "Send tracks you download here to your server's library.",
+    "@sidecarUploadDownloadedSubtitle": {
+        "description": "Sidecar settings screen"
     },
     "lyricsOptions": "Lyrics options",
     "@lyricsOptions": {
@@ -5154,8 +5154,8 @@
     "@errorSourceConnection": {
         "description": "Friendly error message shown to the user"
     },
-    "errorSourceUploader": "Your uploader",
-    "@errorSourceUploader": {
+    "errorSourceSidecar": "Your sidecar",
+    "@errorSourceSidecar": {
         "description": "Friendly error message shown to the user"
     },
     "errorSourceDevice": "This device",
@@ -5689,7 +5689,7 @@
     "@discoverUnknownTitle": {
         "description": "Discover playlist screen"
     },
-    "discoverYoutubeNotSetUp": "YouTube isn't set up. Add a yt-dlp in Settings → YouTube (yt-dlp) or connect an uploader.",
+    "discoverYoutubeNotSetUp": "YouTube isn't set up. Add a yt-dlp in Settings → YouTube (yt-dlp) or connect a sidecar.",
     "@discoverYoutubeNotSetUp": {
         "description": "Discover playlist screen"
     },
@@ -5941,7 +5941,7 @@
     "@noNetworkTitle": {
         "description": "Title of the hard switch that blocks every network request"
     },
-    "noNetworkSubtitle": "Blocks every connection from Diapason: servers, lyrics, covers, scrobbling, updates, uploader and Connect. Offline mode stays on and only downloaded music plays.",
+    "noNetworkSubtitle": "Blocks every connection from Diapason: servers, lyrics, covers, scrobbling, updates, sidecar and Connect. Offline mode stays on and only downloaded music plays.",
     "@noNetworkSubtitle": {
         "description": "Subtitle of the no network switch"
     },
@@ -6284,6 +6284,176 @@
     "visualPresetVortex": "Vortex",
     "@visualPresetVortex": {
         "description": "Animated visual preset name"
+    },
+    "visualPresetAurora": "Aurora",
+    "@visualPresetAurora": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetOcean": "Ocean",
+    "@visualPresetOcean": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetGalaxy": "Galaxy",
+    "@visualPresetGalaxy": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetFireflies": "Fireflies",
+    "@visualPresetFireflies": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetSynthwave": "Synthwave",
+    "@visualPresetSynthwave": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetFractal": "Fractal",
+    "@visualPresetFractal": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetRipples": "Ripples",
+    "@visualPresetRipples": {
+        "description": "Name of an animated visual preset"
+    },
+    "visualPresetHoneycomb": "Honeycomb",
+    "@visualPresetHoneycomb": {
+        "description": "Name of an animated visual preset"
+    },
+    "smartHomeMorning": "Good morning",
+    "@smartHomeMorning": {
+        "description": "Smart home page"
+    },
+    "smartHomeAfternoon": "Good afternoon",
+    "@smartHomeAfternoon": {
+        "description": "Smart home page"
+    },
+    "smartHomeEvening": "Good evening",
+    "@smartHomeEvening": {
+        "description": "Smart home page"
+    },
+    "smartHomeJumpBackIn": "Jump back in",
+    "@smartHomeJumpBackIn": {
+        "description": "Smart home page"
+    },
+    "smartHomeMixes": "Made for you",
+    "@smartHomeMixes": {
+        "description": "Smart home page"
+    },
+    "smartHomePicks": "Songs picked for you",
+    "@smartHomePicks": {
+        "description": "Smart home page"
+    },
+    "smartHomeRecentlyAdded": "Recently added",
+    "@smartHomeRecentlyAdded": {
+        "description": "Smart home page"
+    },
+    "smartHomeNewToYou": "New to you",
+    "@smartHomeNewToYou": {
+        "description": "Smart home page"
+    },
+    "smartHomeRediscover": "Rediscover your favorites",
+    "@smartHomeRediscover": {
+        "description": "Smart home page"
+    },
+    "smartHomeGenres": "Your genres",
+    "@smartHomeGenres": {
+        "description": "Smart home page"
+    },
+    "smartHomeLibrary": "Your library",
+    "@smartHomeLibrary": {
+        "description": "Smart home page"
+    },
+    "smartHomeFamiliar": "Familiar",
+    "@smartHomeFamiliar": {
+        "description": "Smart home page"
+    },
+    "smartHomeBalanced": "Balanced",
+    "@smartHomeBalanced": {
+        "description": "Smart home page"
+    },
+    "smartHomeExplore": "Explore",
+    "@smartHomeExplore": {
+        "description": "Smart home page"
+    },
+    "smartHomeDiscoveryTooltip": "How far suggestions and radios stray from what you know",
+    "@smartHomeDiscoveryTooltip": {
+        "description": "Smart home page"
+    },
+    "smartHomeRefresh": "New suggestions",
+    "@smartHomeRefresh": {
+        "description": "Smart home page"
+    },
+    "smartHomeNothing": "Nothing to suggest yet. Play some music, or check your sources.",
+    "@smartHomeNothing": {
+        "description": "Smart home page"
+    },
+    "smartHomeMixTitle": "{name} mix",
+    "@smartHomeMixTitle": {
+        "description": "Smart home page",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "smartHomeBecause": "Because you listened to {name}",
+    "@smartHomeBecause": {
+        "description": "Smart home page",
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "taggerTitle": "Tag writer",
+    "@taggerTitle": {
+        "description": "Tag writer settings"
+    },
+    "taggerSubtitle": "Edit the tags of Navidrome and Subsonic libraries",
+    "@taggerSubtitle": {
+        "description": "Tag writer settings"
+    },
+    "taggerIntro": "Subsonic servers can't change tags. The Diapason Sidecar can, when its tag writer is switched on (DIAPASON_TAGGER_ENABLED=true). It has its own token, only touches the folders you give it, and backs up every file before changing it.",
+    "@taggerIntro": {
+        "description": "Tag writer settings"
+    },
+    "taggerUrl": "Sidecar address",
+    "@taggerUrl": {
+        "description": "Tag writer settings"
+    },
+    "taggerToken": "Tagger token (DIAPASON_TAGGER_TOKEN)",
+    "@taggerToken": {
+        "description": "Tag writer settings"
+    },
+    "taggerSave": "Save and test",
+    "@taggerSave": {
+        "description": "Tag writer settings"
+    },
+    "taggerOk": "Connected. Tags can be edited.",
+    "@taggerOk": {
+        "description": "Tag writer settings"
+    },
+    "taggerOkReadOnly": "Connected, but the tagger is read-only.",
+    "@taggerOkReadOnly": {
+        "description": "Tag writer settings"
+    },
+    "taggerCleared": "Tag writer turned off for this source.",
+    "@taggerCleared": {
+        "description": "Tag writer settings"
+    },
+    "taggerNoSource": "Add a Navidrome or Subsonic source first.",
+    "@taggerNoSource": {
+        "description": "Tag writer settings"
+    },
+    "searchPlaylists": "Search playlists",
+    "@searchPlaylists": {
+        "description": "Search field of the add to playlist dialog"
+    },
+    "noPlaylistFound": "No playlist found",
+    "@noPlaylistFound": {
+        "description": "Add to playlist dialog, nothing matches"
+    },
+    "smartHomeOftenPlayed": "Albums you play often",
+    "@smartHomeOftenPlayed": {
+        "description": "Smart home page"
     },
     "visualAnimatedLowPower": "Low power",
     "@visualAnimatedLowPower": {
@@ -7430,7 +7600,11 @@
     "@tagEditorStoragePlex": {
         "description": "Explains where Plex tag edits are stored"
     },
-    "tagEditorReadOnlySubsonic": "Read-only: the Subsonic API (used by Navidrome) can't change tags. Navidrome reads them from the files: edit the files and rescan the library.",
+    "tagEditorStorageSidecar": "Saved into the files by your Diapason Sidecar, which keeps a backup. The server is then asked to rescan.",
+    "@tagEditorStorageSidecar": {
+        "description": "Tag editor banner for Subsonic sources with a tagger"
+    },
+    "tagEditorReadOnlySubsonic": "Read-only: the Subsonic API (used by Navidrome) can't change tags. To edit them, switch on the tag writer of a Diapason Sidecar next to your library and set it up in Settings, under Tag writer.",
     "@tagEditorReadOnlySubsonic": {
         "description": "Why a Subsonic/Navidrome item can't be edited"
     },
@@ -7473,6 +7647,47 @@
     "tagEditorCoverFromUrl": "From URL",
     "@tagEditorCoverFromUrl": {
         "description": "Button replacing the cover with an image URL"
+    },
+    "tagEditorLyricsSearch": "Search lyrics",
+    "@tagEditorLyricsSearch": {
+        "description": "Button opening the lyrics search"
+    },
+    "tagEditorLyricsSearchTitle": "Find lyrics",
+    "@tagEditorLyricsSearchTitle": {
+        "description": "Title of the lyrics search dialog"
+    },
+    "tagEditorLyricsUse": "Use these lyrics",
+    "@tagEditorLyricsUse": {
+        "description": "Button putting found lyrics in the tag"
+    },
+    "tagEditorLyricsUseSynced": "Use synced",
+    "@tagEditorLyricsUseSynced": {
+        "description": "Button putting time-synced lyrics in the tag"
+    },
+    "tagEditorLyricsUsePlain": "Use plain text",
+    "@tagEditorLyricsUsePlain": {
+        "description": "Button putting lyrics without timings in the tag"
+    },
+    "tagEditorLyricsUseWords": "Use word-synced",
+    "@tagEditorLyricsUseWords": {
+        "description": "Button putting lyrics timed word by word in the tag"
+    },
+    "tagEditorReplayGainCalculate": "Calculate ReplayGain",
+    "@tagEditorReplayGainCalculate": {
+        "description": "Button measuring the loudness of the tracks"
+    },
+    "tagEditorReplayGainBusy": "Measuring loudness…",
+    "@tagEditorReplayGainBusy": {
+        "description": "Shown while ReplayGain is calculated"
+    },
+    "tagEditorReplayGainDone": "{count, plural, =0{Nothing to measure: silent audio} =1{1 track measured. Save to write the values.} other{{count} tracks measured. Save to write the values.}}",
+    "@tagEditorReplayGainDone": {
+        "description": "After ReplayGain was calculated",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
     },
     "tagEditorCoverSearch": "Search online",
     "@tagEditorCoverSearch": {
@@ -7692,5 +7907,2513 @@
     "desktopStyleNothingHere": "Nothing here yet",
     "@desktopStyleNothingHere": {
         "description": "Shown in a desktop home shelf with no items"
+    },
+    "uiPlay": "Play",
+    "@uiPlay": {
+        "description": "User interface text"
+    },
+    "uiShuffle": "Shuffle",
+    "@uiShuffle": {
+        "description": "User interface text"
+    },
+    "uiPlayNext": "Play next",
+    "@uiPlayNext": {
+        "description": "User interface text"
+    },
+    "uiAddToQueue": "Add to queue",
+    "@uiAddToQueue": {
+        "description": "User interface text"
+    },
+    "uiRemoveFavorite": "Remove favorite",
+    "@uiRemoveFavorite": {
+        "description": "User interface text"
+    },
+    "uiFavorite": "Favorite",
+    "@uiFavorite": {
+        "description": "User interface text"
+    },
+    "uiAddToPlaylist": "Add to playlist…",
+    "@uiAddToPlaylist": {
+        "description": "User interface text"
+    },
+    "uiInstantMix": "Instant mix",
+    "@uiInstantMix": {
+        "description": "User interface text"
+    },
+    "uiStartRadio": "Start radio",
+    "@uiStartRadio": {
+        "description": "User interface text"
+    },
+    "uiGoToAlbum": "Go to album",
+    "@uiGoToAlbum": {
+        "description": "User interface text"
+    },
+    "uiGoToArtist": "Go to artist",
+    "@uiGoToArtist": {
+        "description": "User interface text"
+    },
+    "uiMore": "More…",
+    "@uiMore": {
+        "description": "User interface text"
+    },
+    "uiPlayingNext": "Playing next",
+    "@uiPlayingNext": {
+        "description": "User interface text"
+    },
+    "uiAddedToQueue": "Added to queue",
+    "@uiAddedToQueue": {
+        "description": "User interface text"
+    },
+    "uiUnknown": "Unknown",
+    "@uiUnknown": {
+        "description": "User interface text"
+    },
+    "uiMore2": "More",
+    "@uiMore2": {
+        "description": "User interface text"
+    },
+    "uiSearchInPlaylist": "Search in playlist",
+    "@uiSearchInPlaylist": {
+        "description": "User interface text"
+    },
+    "uiPlaylist": "PLAYLIST",
+    "@uiPlaylist": {
+        "description": "User interface text"
+    },
+    "uiAlbum": "ALBUM",
+    "@uiAlbum": {
+        "description": "User interface text"
+    },
+    "uiMenu": "Menu",
+    "@uiMenu": {
+        "description": "User interface text"
+    },
+    "uiDownloads": "Downloads",
+    "@uiDownloads": {
+        "description": "User interface text"
+    },
+    "uiSendToImportFromMobile": "Send to / import from mobile",
+    "@uiSendToImportFromMobile": {
+        "description": "User interface text"
+    },
+    "uiSidecar": "Sidecar",
+    "@uiSidecar": {
+        "description": "User interface text"
+    },
+    "uiPlaybackHistory": "Playback history",
+    "@uiPlaybackHistory": {
+        "description": "User interface text"
+    },
+    "uiLogs": "Logs",
+    "@uiLogs": {
+        "description": "User interface text"
+    },
+    "uiShowLess": "Show less",
+    "@uiShowLess": {
+        "description": "User interface text"
+    },
+    "uiReadMore": "Read more",
+    "@uiReadMore": {
+        "description": "User interface text"
+    },
+    "uiAlbums": "{albumCount} albums",
+    "@uiAlbums": {
+        "description": "User interface text",
+        "placeholders": {
+            "albumCount": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiPlayMix": "Play mix",
+    "@uiPlayMix": {
+        "description": "User interface text"
+    },
+    "uiIsNotInYourLibrary": "{name} is not in your library",
+    "@uiIsNotInYourLibrary": {
+        "description": "User interface text",
+        "placeholders": {
+            "name": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiNetwork": "Network",
+    "@uiNetwork": {
+        "description": "User interface text"
+    },
+    "uiClose": "Close",
+    "@uiClose": {
+        "description": "User interface text"
+    },
+    "uiBorn": "Born",
+    "@uiBorn": {
+        "description": "User interface text"
+    },
+    "uiFounded": "Founded",
+    "@uiFounded": {
+        "description": "User interface text"
+    },
+    "uiDied": "Died",
+    "@uiDied": {
+        "description": "User interface text"
+    },
+    "uiEnded": "Ended",
+    "@uiEnded": {
+        "description": "User interface text"
+    },
+    "uiBornIn": "Born in",
+    "@uiBornIn": {
+        "description": "User interface text"
+    },
+    "uiFoundedIn": "Founded in",
+    "@uiFoundedIn": {
+        "description": "User interface text"
+    },
+    "uiTags": "Tags",
+    "@uiTags": {
+        "description": "User interface text"
+    },
+    "uiLabels": "Labels",
+    "@uiLabels": {
+        "description": "User interface text"
+    },
+    "uiMembers": "Members",
+    "@uiMembers": {
+        "description": "User interface text"
+    },
+    "uiSimilarArtists": "Similar artists",
+    "@uiSimilarArtists": {
+        "description": "User interface text"
+    },
+    "uiDataFromMusicbrainzWikipediaAndListenbrainz": "Data from MusicBrainz, Wikipedia and ListenBrainz",
+    "@uiDataFromMusicbrainzWikipediaAndListenbrainz": {
+        "description": "User interface text"
+    },
+    "uiPortrait": "Portrait: {portraitCredit}",
+    "@uiPortrait": {
+        "description": "User interface text",
+        "placeholders": {
+            "portraitCredit": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAbout": "About",
+    "@uiAbout": {
+        "description": "User interface text"
+    },
+    "uiPopularTracks": "Popular Tracks",
+    "@uiPopularTracks": {
+        "description": "User interface text"
+    },
+    "uiAlbums2": "Albums",
+    "@uiAlbums2": {
+        "description": "User interface text"
+    },
+    "uiFolder": "Folder",
+    "@uiFolder": {
+        "description": "User interface text"
+    },
+    "uiFailedToLoadFolder": "Failed to load folder",
+    "@uiFailedToLoadFolder": {
+        "description": "User interface text"
+    },
+    "uiEmptyFolder": "Empty folder",
+    "@uiEmptyFolder": {
+        "description": "User interface text"
+    },
+    "uiNoTrackPlaying": "No track playing",
+    "@uiNoTrackPlaying": {
+        "description": "User interface text"
+    },
+    "uiLyrics": "Lyrics",
+    "@uiLyrics": {
+        "description": "User interface text"
+    },
+    "uiExitFullscreen": "Exit fullscreen",
+    "@uiExitFullscreen": {
+        "description": "User interface text"
+    },
+    "uiSettings": "Settings",
+    "@uiSettings": {
+        "description": "User interface text"
+    },
+    "uiSearchK": "Search ({mac}K)",
+    "@uiSearchK": {
+        "description": "User interface text",
+        "placeholders": {
+            "mac": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiSearchOrJumpTo": "Search or jump to…",
+    "@uiSearchOrJumpTo": {
+        "description": "User interface text"
+    },
+    "uiClearSearch": "Clear search",
+    "@uiClearSearch": {
+        "description": "User interface text"
+    },
+    "uiRestoreWindow": "Restore window",
+    "@uiRestoreWindow": {
+        "description": "User interface text"
+    },
+    "uiQueue": "Queue",
+    "@uiQueue": {
+        "description": "User interface text"
+    },
+    "uiMiniPlayer": "Mini player",
+    "@uiMiniPlayer": {
+        "description": "User interface text"
+    },
+    "uiFullscreenPlayer": "Fullscreen player",
+    "@uiFullscreenPlayer": {
+        "description": "User interface text"
+    },
+    "uiResultsFor": "Results for \"{query}\"",
+    "@uiResultsFor": {
+        "description": "User interface text",
+        "placeholders": {
+            "query": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAll": "All",
+    "@uiAll": {
+        "description": "User interface text"
+    },
+    "uiSearch": "Search",
+    "@uiSearch": {
+        "description": "User interface text"
+    },
+    "uiNewPlaylist": "New playlist",
+    "@uiNewPlaylist": {
+        "description": "User interface text"
+    },
+    "uiCollapse": "Collapse",
+    "@uiCollapse": {
+        "description": "User interface text"
+    },
+    "uiExpand": "Expand",
+    "@uiExpand": {
+        "description": "User interface text"
+    },
+    "uiSmartPlaylists": "Smart playlists",
+    "@uiSmartPlaylists": {
+        "description": "User interface text"
+    },
+    "uiUnknownPlaylist": "Unknown playlist",
+    "@uiUnknownPlaylist": {
+        "description": "User interface text"
+    },
+    "uiLoading": "Loading…",
+    "@uiLoading": {
+        "description": "User interface text"
+    },
+    "uiCouldnTLoadPlaylists": "Couldn't load playlists",
+    "@uiCouldnTLoadPlaylists": {
+        "description": "User interface text"
+    },
+    "uiNoPlaylistsYet": "No playlists yet",
+    "@uiNoPlaylistsYet": {
+        "description": "User interface text"
+    },
+    "uiNewSmartPlaylist": "New Smart Playlist",
+    "@uiNewSmartPlaylist": {
+        "description": "User interface text"
+    },
+    "uiCreateASmartPlaylistToGet": "Create a smart playlist to get started",
+    "@uiCreateASmartPlaylistToGet": {
+        "description": "User interface text"
+    },
+    "uiPrevious": "Previous",
+    "@uiPrevious": {
+        "description": "User interface text"
+    },
+    "uiNext": "Next",
+    "@uiNext": {
+        "description": "User interface text"
+    },
+    "uiFineTuneThisPreset": "Fine-tune this preset",
+    "@uiFineTuneThisPreset": {
+        "description": "User interface text"
+    },
+    "uiCloseSearch": "Close search",
+    "@uiCloseSearch": {
+        "description": "User interface text"
+    },
+    "uiPlayPause": "Play / pause",
+    "@uiPlayPause": {
+        "description": "User interface text"
+    },
+    "uiNextTrack": "Next track",
+    "@uiNextTrack": {
+        "description": "User interface text"
+    },
+    "uiPreviousTrack": "Previous track",
+    "@uiPreviousTrack": {
+        "description": "User interface text"
+    },
+    "uiRadioFromThisSong": "Radio from this song",
+    "@uiRadioFromThisSong": {
+        "description": "User interface text"
+    },
+    "uiFavoriteThisSong": "Favorite this song",
+    "@uiFavoriteThisSong": {
+        "description": "User interface text"
+    },
+    "uiGoToCurrentAlbum": "Go to current album",
+    "@uiGoToCurrentAlbum": {
+        "description": "User interface text"
+    },
+    "uiGoToCurrentArtist": "Go to current artist",
+    "@uiGoToCurrentArtist": {
+        "description": "User interface text"
+    },
+    "uiShuffleEverything": "Shuffle everything",
+    "@uiShuffleEverything": {
+        "description": "User interface text"
+    },
+    "uiShuffleFavorites": "Shuffle favorites",
+    "@uiShuffleFavorites": {
+        "description": "User interface text"
+    },
+    "uiSurpriseMe": "Surprise me",
+    "@uiSurpriseMe": {
+        "description": "User interface text"
+    },
+    "uiHomePageSettings": "Home page settings",
+    "@uiHomePageSettings": {
+        "description": "User interface text"
+    },
+    "uiLayoutAndTheme": "Layout and theme",
+    "@uiLayoutAndTheme": {
+        "description": "User interface text"
+    },
+    "uiEqualizer": "Equalizer",
+    "@uiEqualizer": {
+        "description": "User interface text"
+    },
+    "uiVisualizer": "Visualizer",
+    "@uiVisualizer": {
+        "description": "User interface text"
+    },
+    "uiDiapasonConnect": "Diapason Connect",
+    "@uiDiapasonConnect": {
+        "description": "User interface text"
+    },
+    "uiSources": "Sources",
+    "@uiSources": {
+        "description": "User interface text"
+    },
+    "uiRecentSearches": "Recent searches",
+    "@uiRecentSearches": {
+        "description": "User interface text"
+    },
+    "uiJumpBackIn": "Jump back in",
+    "@uiJumpBackIn": {
+        "description": "User interface text"
+    },
+    "uiPickedForYou": "Picked for you",
+    "@uiPickedForYou": {
+        "description": "User interface text"
+    },
+    "uiMixesForYou": "Mixes for you",
+    "@uiMixesForYou": {
+        "description": "User interface text"
+    },
+    "uiMix": "{seedName} mix",
+    "@uiMix": {
+        "description": "User interface text",
+        "placeholders": {
+            "seedName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiTopResult": "Top result",
+    "@uiTopResult": {
+        "description": "User interface text"
+    },
+    "uiEverything": "Everything",
+    "@uiEverything": {
+        "description": "User interface text"
+    },
+    "uiSeeAllResultsFor": "See all results for \"{q}\"",
+    "@uiSeeAllResultsFor": {
+        "description": "User interface text",
+        "placeholders": {
+            "q": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiSearchMusicOrTypeForCommands": "Search music, or type > for commands",
+    "@uiSearchMusicOrTypeForCommands": {
+        "description": "User interface text"
+    },
+    "uiClear": "Clear",
+    "@uiClear": {
+        "description": "User interface text"
+    },
+    "uiTypeASearchTermAfterThe": "Type a search term after the colon",
+    "@uiTypeASearchTermAfterThe": {
+        "description": "User interface text"
+    },
+    "uiSearching": "Searching…",
+    "@uiSearching": {
+        "description": "User interface text"
+    },
+    "uiNoMatchesFor": "No matches for \"{activeTerm}\"",
+    "@uiNoMatchesFor": {
+        "description": "User interface text",
+        "placeholders": {
+            "activeTerm": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiStartTypingToSearch": "Start typing to search",
+    "@uiStartTypingToSearch": {
+        "description": "User interface text"
+    },
+    "uiNavigate": "navigate",
+    "@uiNavigate": {
+        "description": "User interface text"
+    },
+    "uiSelect": "select",
+    "@uiSelect": {
+        "description": "User interface text"
+    },
+    "uiFilter": "filter",
+    "@uiFilter": {
+        "description": "User interface text"
+    },
+    "uiAllResults": "all results",
+    "@uiAllResults": {
+        "description": "User interface text"
+    },
+    "uiClose2": "close",
+    "@uiClose2": {
+        "description": "User interface text"
+    },
+    "uiRun": "Run",
+    "@uiRun": {
+        "description": "User interface text"
+    },
+    "uiGo": "Go",
+    "@uiGo": {
+        "description": "User interface text"
+    },
+    "uiOpen": "Open",
+    "@uiOpen": {
+        "description": "User interface text"
+    },
+    "uiSearch2": "Search",
+    "@uiSearch2": {
+        "description": "User interface text"
+    },
+    "uiTracks": "{childCount} tracks",
+    "@uiTracks": {
+        "description": "User interface text",
+        "placeholders": {
+            "childCount": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCouldnTReachGithubReleases": "Couldn't reach GitHub releases.",
+    "@uiCouldnTReachGithubReleases": {
+        "description": "User interface text"
+    },
+    "uiYouReOnTheLatestVersion": "You're on the latest version.",
+    "@uiYouReOnTheLatestVersion": {
+        "description": "User interface text"
+    },
+    "uiTheUpdateCouldnTBeInstalled": "The update couldn't be installed. {why}",
+    "@uiTheUpdateCouldnTBeInstalled": {
+        "description": "User interface text",
+        "placeholders": {
+            "why": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiReinstallDiapason": "Reinstall Diapason",
+    "@uiReinstallDiapason": {
+        "description": "User interface text"
+    },
+    "uiUpdateRequired": "Update required",
+    "@uiUpdateRequired": {
+        "description": "User interface text"
+    },
+    "uiUpdateAvailable": "Update available",
+    "@uiUpdateAvailable": {
+        "description": "User interface text"
+    },
+    "uiDownloadAndReinstallVersionFromGithub": "Download and reinstall version {version} from GitHub.",
+    "@uiDownloadAndReinstallVersionFromGithub": {
+        "description": "User interface text",
+        "placeholders": {
+            "version": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiVersionIsAvailableYouHave": "Version {version} is available — you have {currentVersion}.",
+    "@uiVersionIsAvailableYouHave": {
+        "description": "User interface text",
+        "placeholders": {
+            "version": {
+                "type": "Object"
+            },
+            "currentVersion": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiThisVersionIsRequiredToKeep": "This version is required to keep using Diapason.",
+    "@uiThisVersionIsRequiredToKeep": {
+        "description": "User interface text"
+    },
+    "uiWhatSNew": "What's new",
+    "@uiWhatSNew": {
+        "description": "User interface text"
+    },
+    "uiDownloading": "Downloading…",
+    "@uiDownloading": {
+        "description": "User interface text"
+    },
+    "uiDownloading2": "Downloading… {value}%",
+    "@uiDownloading2": {
+        "description": "User interface text",
+        "placeholders": {
+            "value": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiLater": "Later",
+    "@uiLater": {
+        "description": "User interface text"
+    },
+    "uiReinstall": "Reinstall",
+    "@uiReinstall": {
+        "description": "User interface text"
+    },
+    "uiUpdate": "Update",
+    "@uiUpdate": {
+        "description": "User interface text"
+    },
+    "uiDownload": "Download",
+    "@uiDownload": {
+        "description": "User interface text"
+    },
+    "uiSpeed": "Speed",
+    "@uiSpeed": {
+        "description": "User interface text"
+    },
+    "uiIntensity": "Intensity",
+    "@uiIntensity": {
+        "description": "User interface text"
+    },
+    "uiTrails": "Trails",
+    "@uiTrails": {
+        "description": "User interface text"
+    },
+    "uiWarp": "Warp",
+    "@uiWarp": {
+        "description": "User interface text"
+    },
+    "uiYoutubeTracksNeedTheSidecarTo": "YouTube tracks need the sidecar to go into a playlist. Set it up in Settings first.",
+    "@uiYoutubeTracksNeedTheSidecarTo": {
+        "description": "User interface text"
+    },
+    "uiSelect2": "Select",
+    "@uiSelect2": {
+        "description": "User interface text"
+    },
+    "uiBack": "Back",
+    "@uiBack": {
+        "description": "User interface text"
+    },
+    "uiMute": "Mute",
+    "@uiMute": {
+        "description": "User interface text"
+    },
+    "uiUnmute": "Unmute",
+    "@uiUnmute": {
+        "description": "User interface text"
+    },
+    "uiGuide": "Guide",
+    "@uiGuide": {
+        "description": "User interface text"
+    },
+    "uiWhereSYourMusic": "Where's your music?",
+    "@uiWhereSYourMusic": {
+        "description": "User interface text"
+    },
+    "uiYouCanAddMoreSourcesLater": "You can add more sources later — Diapason merges them all into one library.",
+    "@uiYouCanAddMoreSourcesLater": {
+        "description": "User interface text"
+    },
+    "uiConnectToAJellyfinServer": "Connect to a Jellyfin server",
+    "@uiConnectToAJellyfinServer": {
+        "description": "User interface text"
+    },
+    "uiNavidromeAirsonicGonicAndFriends": "Navidrome, Airsonic, Gonic and friends",
+    "@uiNavidromeAirsonicGonicAndFriends": {
+        "description": "User interface text"
+    },
+    "uiConnectToAPlexMediaServer": "Connect to a Plex Media Server",
+    "@uiConnectToAPlexMediaServer": {
+        "description": "User interface text"
+    },
+    "uiMusicAlreadyOnThisDevice": "Music already on this device",
+    "@uiMusicAlreadyOnThisDevice": {
+        "description": "User interface text"
+    },
+    "uiBrowseAMusicPlayerDaemonLibrary": "Browse a Music Player Daemon library",
+    "@uiBrowseAMusicPlayerDaemonLibrary": {
+        "description": "User interface text"
+    },
+    "uiAddFolder": "Add folder",
+    "@uiAddFolder": {
+        "description": "User interface text"
+    },
+    "uiConnect": "Connect",
+    "@uiConnect": {
+        "description": "User interface text"
+    },
+    "uiWorksWithNavidromeAirsonicGonicAnd": "Works with Navidrome, Airsonic, Gonic, and other Subsonic/OpenSubsonic servers. Enter the server's address and the same username and password you'd use to log in there.",
+    "@uiWorksWithNavidromeAirsonicGonicAnd": {
+        "description": "User interface text"
+    },
+    "uiPlexNeedsATokenInsteadOf": "Plex needs a token instead of a password:",
+    "@uiPlexNeedsATokenInsteadOf": {
+        "description": "User interface text"
+    },
+    "uiPointDiapasonAtAFolderOf": "Point Diapason at a folder of music files already on this device. No account, server or internet connection needed.",
+    "@uiPointDiapasonAtAFolderOf": {
+        "description": "User interface text"
+    },
+    "uiBrowseAMusicPlayerDaemonLibrary2": "Browse a Music Player Daemon library and play its files. Set the server's music directory so playback can read the files locally.",
+    "@uiBrowseAMusicPlayerDaemonLibrary2": {
+        "description": "User interface text"
+    },
+    "uiCopied": "Copied",
+    "@uiCopied": {
+        "description": "User interface text"
+    },
+    "uiNoResultsFor": "No results for \"{query}\"",
+    "@uiNoResultsFor": {
+        "description": "User interface text",
+        "placeholders": {
+            "query": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiSeeAll": "See all",
+    "@uiSeeAll": {
+        "description": "User interface text"
+    },
+    "uiCouldnTFindAnythingBy": "Couldn't find anything by {name}.",
+    "@uiCouldnTFindAnythingBy": {
+        "description": "User interface text",
+        "placeholders": {
+            "name": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiArtistsLike": "Artists like {seedArtist}",
+    "@uiArtistsLike": {
+        "description": "User interface text",
+        "placeholders": {
+            "seedArtist": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCouldnTPlayThat": "Couldn't play that. {reportGlobal}",
+    "@uiCouldnTPlayThat": {
+        "description": "User interface text",
+        "placeholders": {
+            "reportGlobal": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiBuildingADiscoverQueueFrom": "Building a discover queue from '{trackName}'…",
+    "@uiBuildingADiscoverQueueFrom": {
+        "description": "User interface text",
+        "placeholders": {
+            "trackName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCouldnTStartDiscover": "Couldn't start discover. {reportGlobal}",
+    "@uiCouldnTStartDiscover": {
+        "description": "User interface text",
+        "placeholders": {
+            "reportGlobal": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiThisTrack": "this track",
+    "@uiThisTrack": {
+        "description": "User interface text"
+    },
+    "uiStartDiscoverQueue": "Start discover queue",
+    "@uiStartDiscoverQueue": {
+        "description": "User interface text"
+    },
+    "uiTypeToSearchYoutube": "Type to search YouTube.",
+    "@uiTypeToSearchYoutube": {
+        "description": "User interface text"
+    },
+    "uiProblem": "Problem: {label}",
+    "@uiProblem": {
+        "description": "User interface text",
+        "placeholders": {
+            "label": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiTryAgain": "Try again",
+    "@uiTryAgain": {
+        "description": "User interface text"
+    },
+    "uiNoResults": "No results.",
+    "@uiNoResults": {
+        "description": "User interface text"
+    },
+    "uiCouldnTLoadRecommendationsRightNow": "Couldn't load recommendations right now.\nPull down to retry, or search above.",
+    "@uiCouldnTLoadRecommendationsRightNow": {
+        "description": "User interface text"
+    },
+    "uiPlayAll": "Play all",
+    "@uiPlayAll": {
+        "description": "User interface text"
+    },
+    "uiFilter2": "Filter",
+    "@uiFilter2": {
+        "description": "User interface text"
+    },
+    "uiSearchYoutubeOrPasteALink": "Search YouTube or paste a link",
+    "@uiSearchYoutubeOrPasteALink": {
+        "description": "User interface text"
+    },
+    "uiSendingToYourLibrary": "Sending to your library…",
+    "@uiSendingToYourLibrary": {
+        "description": "User interface text"
+    },
+    "uiInYourLibrary": "In your library",
+    "@uiInYourLibrary": {
+        "description": "User interface text"
+    },
+    "uiWaitingForTheSidecarTapTo": "Waiting for the sidecar — tap to retry now",
+    "@uiWaitingForTheSidecarTapTo": {
+        "description": "User interface text"
+    },
+    "uiCouldnTAddItTapTo": "Couldn't add it — tap to retry",
+    "@uiCouldnTAddItTapTo": {
+        "description": "User interface text"
+    },
+    "uiAddToYourLibrary": "Add to your library",
+    "@uiAddToYourLibrary": {
+        "description": "User interface text"
+    },
+    "uiReleaseDate": "Release date: {releaseDate}",
+    "@uiReleaseDate": {
+        "description": "User interface text",
+        "placeholders": {
+            "releaseDate": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAddingToYourLibraryFirstIt": "Adding '{firstName}' to your library first. It goes into {parentName} once the server has it.",
+    "@uiAddingToYourLibraryFirstIt": {
+        "description": "User interface text",
+        "placeholders": {
+            "firstName": {
+                "type": "Object"
+            },
+            "parentName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAddingYoutubeTracksToYourLibrary": "Adding {youtube} YouTube tracks to your library first. They go into {parentName} once the server has them.",
+    "@uiAddingYoutubeTracksToYourLibrary": {
+        "description": "User interface text",
+        "placeholders": {
+            "youtube": {
+                "type": "Object"
+            },
+            "parentName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiDisableSpectrumLongPressForSettings": "Disable spectrum (long press for settings)",
+    "@uiDisableSpectrumLongPressForSettings": {
+        "description": "User interface text"
+    },
+    "uiEnableSpectrumLongPressForSettings": "Enable spectrum (long press for settings)",
+    "@uiEnableSpectrumLongPressForSettings": {
+        "description": "User interface text"
+    },
+    "uiEditSmartPlaylist": "Edit Smart Playlist",
+    "@uiEditSmartPlaylist": {
+        "description": "User interface text"
+    },
+    "uiName": "Name",
+    "@uiName": {
+        "description": "User interface text"
+    },
+    "uiMatch": "Match",
+    "@uiMatch": {
+        "description": "User interface text"
+    },
+    "uiAll2": "All",
+    "@uiAll2": {
+        "description": "User interface text"
+    },
+    "uiAny": "Any",
+    "@uiAny": {
+        "description": "User interface text"
+    },
+    "uiOfTheRules": "  of the rules",
+    "@uiOfTheRules": {
+        "description": "User interface text"
+    },
+    "uiAddRule": "Add rule",
+    "@uiAddRule": {
+        "description": "User interface text"
+    },
+    "uiSortBy": "Sort by",
+    "@uiSortBy": {
+        "description": "User interface text"
+    },
+    "uiDescending": "Descending",
+    "@uiDescending": {
+        "description": "User interface text"
+    },
+    "uiAscending": "Ascending",
+    "@uiAscending": {
+        "description": "User interface text"
+    },
+    "uiLimit": "Limit",
+    "@uiLimit": {
+        "description": "User interface text"
+    },
+    "uiCancel": "Cancel",
+    "@uiCancel": {
+        "description": "User interface text"
+    },
+    "uiSmartPlaylist": "Smart Playlist",
+    "@uiSmartPlaylist": {
+        "description": "User interface text"
+    },
+    "uiSave": "Save",
+    "@uiSave": {
+        "description": "User interface text"
+    },
+    "uiYes": "Yes",
+    "@uiYes": {
+        "description": "User interface text"
+    },
+    "uiNo": "No",
+    "@uiNo": {
+        "description": "User interface text"
+    },
+    "uiResolving": "Resolving…",
+    "@uiResolving": {
+        "description": "User interface text"
+    },
+    "uiTracks2": "{tracks} tracks",
+    "@uiTracks2": {
+        "description": "User interface text",
+        "placeholders": {
+            "tracks": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiEditRules": "Edit rules",
+    "@uiEditRules": {
+        "description": "User interface text"
+    },
+    "uiNoTracksMatchTheseRules": "No tracks match these rules",
+    "@uiNoTracksMatchTheseRules": {
+        "description": "User interface text"
+    },
+    "uiLocalFiles": "Local files",
+    "@uiLocalFiles": {
+        "description": "User interface text"
+    },
+    "uiChooseAMusicFolder": "Choose a music folder",
+    "@uiChooseAMusicFolder": {
+        "description": "User interface text"
+    },
+    "uiLocal": "Local",
+    "@uiLocal": {
+        "description": "User interface text"
+    },
+    "uiYoutubeIsnTSetUpYet": "YouTube isn't set up yet",
+    "@uiYoutubeIsnTSetUpYet": {
+        "description": "User interface text"
+    },
+    "uiSetUpYtDlpHere": "Set up yt-dlp here",
+    "@uiSetUpYtDlpHere": {
+        "description": "User interface text"
+    },
+    "uiYtDlpSettings": "yt-dlp settings",
+    "@uiYtDlpSettings": {
+        "description": "User interface text"
+    },
+    "uiUseAnSidecar": "Use a sidecar",
+    "@uiUseAnSidecar": {
+        "description": "User interface text"
+    },
+    "uiCheckAgain": "Check again",
+    "@uiCheckAgain": {
+        "description": "User interface text"
+    },
+    "uiUnknownArtist": "Unknown Artist",
+    "@uiUnknownArtist": {
+        "description": "User interface text"
+    },
+    "uiPlayOnAnotherDevice": "Play on another device",
+    "@uiPlayOnAnotherDevice": {
+        "description": "User interface text"
+    },
+    "uiPlayingOn": "Playing on {deviceName}",
+    "@uiPlayingOn": {
+        "description": "User interface text",
+        "placeholders": {
+            "deviceName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiThisDevice": "This device",
+    "@uiThisDevice": {
+        "description": "User interface text"
+    },
+    "uiPlayingHere": "Playing here",
+    "@uiPlayingHere": {
+        "description": "User interface text"
+    },
+    "uiSendMyAccountsToThisDevice": "Send my accounts to this device",
+    "@uiSendMyAccountsToThisDevice": {
+        "description": "User interface text"
+    },
+    "uiLookingForOtherDiapasonDevicesOn": "Looking for other Diapason devices on your Wi-Fi… Open Diapason on them to see them here.",
+    "@uiLookingForOtherDiapasonDevicesOn": {
+        "description": "User interface text"
+    },
+    "uiConnectedPlaySomethingToSendIt": "Connected. Play something to send it here.",
+    "@uiConnectedPlaySomethingToSendIt": {
+        "description": "User interface text"
+    },
+    "uiCastingTo": "Casting to {friendlyName}",
+    "@uiCastingTo": {
+        "description": "User interface text",
+        "placeholders": {
+            "friendlyName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiThatTrackIsALocalFile": "That track is a local file, so the Cast device can't reach it.",
+    "@uiThatTrackIsALocalFile": {
+        "description": "User interface text"
+    },
+    "uiThereAreNoServerAccountsTo": "There are no server accounts to send.",
+    "@uiThereAreNoServerAccountsTo": {
+        "description": "User interface text"
+    },
+    "uiSentAcceptItOn": "Sent. Accept it on {deviceName}.",
+    "@uiSentAcceptItOn": {
+        "description": "User interface text",
+        "placeholders": {
+            "deviceName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiDidNotTakeThemOpenDiapason": "{deviceName} did not take them. Open Diapason on its start screen and try again.",
+    "@uiDidNotTakeThemOpenDiapason": {
+        "description": "User interface text",
+        "placeholders": {
+            "deviceName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiSendAccountsTo": "Send accounts to {deviceName}",
+    "@uiSendAccountsTo": {
+        "description": "User interface text",
+        "placeholders": {
+            "deviceName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiProfileOnThatDevice": "Profile on that device",
+    "@uiProfileOnThatDevice": {
+        "description": "User interface text"
+    },
+    "uiPasswordsAndTokensAreSentOver": "Passwords and tokens are sent over your local network as they are. Only do this at home.",
+    "@uiPasswordsAndTokensAreSentOver": {
+        "description": "User interface text"
+    },
+    "uiSend": "Send",
+    "@uiSend": {
+        "description": "User interface text"
+    },
+    "uiHome": "Home",
+    "@uiHome": {
+        "description": "User interface text"
+    },
+    "uiDesktopIsUnsupportedThisBuildTargets": "Desktop is unsupported. This build targets phones, tablets and TV: features are missing here, there are no updates, and bugs will not be fixed. Use the desktop app instead.",
+    "@uiDesktopIsUnsupportedThisBuildTargets": {
+        "description": "User interface text"
+    },
+    "uiDismiss": "Dismiss",
+    "@uiDismiss": {
+        "description": "User interface text"
+    },
+    "uiCaching": "Caching…",
+    "@uiCaching": {
+        "description": "User interface text"
+    },
+    "uiCaching2": "Caching {prefetchTitle}…",
+    "@uiCaching2": {
+        "description": "User interface text",
+        "placeholders": {
+            "prefetchTitle": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCopyLink": "Copy link",
+    "@uiCopyLink": {
+        "description": "User interface text"
+    },
+    "uiShareLink": "Share link",
+    "@uiShareLink": {
+        "description": "User interface text"
+    },
+    "uiLinkCopied": "Link copied",
+    "@uiLinkCopied": {
+        "description": "User interface text"
+    },
+    "uiDiscoverWithYoutube": "Discover with YouTube",
+    "@uiDiscoverWithYoutube": {
+        "description": "User interface text"
+    },
+    "uiFindingMusicLike": "Finding music like '{baseItemName}'…",
+    "@uiFindingMusicLike": {
+        "description": "User interface text",
+        "placeholders": {
+            "baseItemName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiYoutubeHadNothingToSuggestFor": "YouTube had nothing to suggest for that track.",
+    "@uiYoutubeHadNothingToSuggestFor": {
+        "description": "User interface text"
+    },
+    "uiSmartPlaylists2": "Smart Playlists",
+    "@uiSmartPlaylists2": {
+        "description": "User interface text"
+    },
+    "uiSwitchProfile": "Switch profile",
+    "@uiSwitchProfile": {
+        "description": "User interface text"
+    },
+    "uiPlayOn": "Play on",
+    "@uiPlayOn": {
+        "description": "User interface text"
+    },
+    "uiThatIsnTInYourLibrary": "That isn't in your library on this device.",
+    "@uiThatIsnTInYourLibrary": {
+        "description": "User interface text"
+    },
+    "uiFailedToTrustUserCertificates": "Failed to trust user certificates: {e}",
+    "@uiFailedToTrustUserCertificates": {
+        "description": "User interface text",
+        "placeholders": {
+            "e": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAnalyticsBugReports": "Analytics & bug reports",
+    "@uiAnalyticsBugReports": {
+        "description": "User interface text"
+    },
+    "uiBothOptionsAreOffByDefault": "Both options are off by default and independent of each other. Data goes to a self-hosted Aptabase instance (analytics.nytuo.fr), is not linked to your account and is never sold or shared.",
+    "@uiBothOptionsAreOffByDefault": {
+        "description": "User interface text"
+    },
+    "uiHelpImproveDiapason": "Help improve Diapason?",
+    "@uiHelpImproveDiapason": {
+        "description": "User interface text"
+    },
+    "uiBothAreOptionalAnonymousAndOff": "Both are optional, anonymous and off unless you turn them on. You can change this any time in Settings → Analytics & bug reports.",
+    "@uiBothAreOptionalAnonymousAndOff": {
+        "description": "User interface text"
+    },
+    "uiNoThanks": "No thanks",
+    "@uiNoThanks": {
+        "description": "User interface text"
+    },
+    "uiAutomix": "Automix",
+    "@uiAutomix": {
+        "description": "User interface text"
+    },
+    "uiWhenTheQueueIsAboutTo": "When the queue is about to end, keep playing similar music.",
+    "@uiWhenTheQueueIsAboutTo": {
+        "description": "User interface text"
+    },
+    "uiPreferYoutubeMix": "Prefer YouTube Mix",
+    "@uiPreferYoutubeMix": {
+        "description": "User interface text"
+    },
+    "uiUseYoutubeSOwnRecommendationsPersonalised": "Use YouTube's own recommendations (personalised if yt-dlp has your cookies) first, and ListenBrainz/Last.fm as the fallback. Turn off to try those first.",
+    "@uiUseYoutubeSOwnRecommendationsPersonalised": {
+        "description": "User interface text"
+    },
+    "uiCrossfade": "Crossfade",
+    "@uiCrossfade": {
+        "description": "User interface text"
+    },
+    "uiOff": "Off",
+    "@uiOff": {
+        "description": "User interface text"
+    },
+    "uiOverlapSecondsIntoTheNextTrack": "Overlap {seconds} seconds into the next track",
+    "@uiOverlapSecondsIntoTheNextTrack": {
+        "description": "User interface text",
+        "placeholders": {
+            "seconds": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCast": "Cast",
+    "@uiCast": {
+        "description": "User interface text"
+    },
+    "uiADevice": "a device",
+    "@uiADevice": {
+        "description": "User interface text"
+    },
+    "uiStopCasting": "Stop casting",
+    "@uiStopCasting": {
+        "description": "User interface text"
+    },
+    "uiLookingForCastDevicesTheyNeed": "Looking for Cast devices…\n\nThey need to be on the same Wi-Fi.",
+    "@uiLookingForCastDevicesTheyNeed": {
+        "description": "User interface text"
+    },
+    "uiLookAgain": "Look again",
+    "@uiLookAgain": {
+        "description": "User interface text"
+    },
+    "uiPickADeviceToPlayThere": "Pick a device to play there. The whole app then controls it, like a remote: play, pause, skip, queue, lyrics. You can also do this from the devices button of the player.\n\nOther devices need Diapason open, on the same Wi-Fi, with the same accounts.",
+    "@uiPickADeviceToPlayThere": {
+        "description": "User interface text"
+    },
+    "uiResetToFlat": "Reset to flat",
+    "@uiResetToFlat": {
+        "description": "User interface text"
+    },
+    "uiNotAvailableOnThisDevice": "Not available on this device",
+    "@uiNotAvailableOnThisDevice": {
+        "description": "User interface text"
+    },
+    "uiThisDeviceDoesnTProvideThe": "This device doesn't provide the platform audio effect the equalizer needs.",
+    "@uiThisDeviceDoesnTProvideThe": {
+        "description": "User interface text"
+    },
+    "uiEnableEqualizer": "Enable equalizer",
+    "@uiEnableEqualizer": {
+        "description": "User interface text"
+    },
+    "uiNothingImported": "Nothing imported",
+    "@uiNothingImported": {
+        "description": "User interface text"
+    },
+    "uiImportedFileS": "Imported {imported} file(s)",
+    "@uiImportedFileS": {
+        "description": "User interface text",
+        "placeholders": {
+            "imported": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiImportMusic": "Import music",
+    "@uiImportMusic": {
+        "description": "User interface text"
+    },
+    "uiImportedMusicIsCopiedIntoDiapason": "Imported music is copied into Diapason's own folder and appears in your library as a local source. The originals are left where they are.",
+    "@uiImportedMusicIsCopiedIntoDiapason": {
+        "description": "User interface text"
+    },
+    "uiFromThisDevice": "From this device",
+    "@uiFromThisDevice": {
+        "description": "User interface text"
+    },
+    "uiChooseFiles": "Choose files",
+    "@uiChooseFiles": {
+        "description": "User interface text"
+    },
+    "uiFromDiapasonDesktop": "From Diapason desktop",
+    "@uiFromDiapasonDesktop": {
+        "description": "User interface text"
+    },
+    "uiTheDesktopAppMustBeOpen": "The desktop app must be open on the same network, offering files.",
+    "@uiTheDesktopAppMustBeOpen": {
+        "description": "User interface text"
+    },
+    "uiNothingToImport": "Nothing to import",
+    "@uiNothingToImport": {
+        "description": "User interface text"
+    },
+    "uiImportedFileS2": "Imported {count} file(s)",
+    "@uiImportedFileS2": {
+        "description": "User interface text",
+        "placeholders": {
+            "count": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiLookingForTheDesktopApp": "Looking for the desktop app…",
+    "@uiLookingForTheDesktopApp": {
+        "description": "User interface text"
+    },
+    "uiNowPlaying": "Now Playing",
+    "@uiNowPlaying": {
+        "description": "User interface text"
+    },
+    "uiPlaylists": "Playlists",
+    "@uiPlaylists": {
+        "description": "User interface text"
+    },
+    "uiArtists": "Artists",
+    "@uiArtists": {
+        "description": "User interface text"
+    },
+    "uiSongs": "Songs",
+    "@uiSongs": {
+        "description": "User interface text"
+    },
+    "uiShuffleSongs": "Shuffle Songs",
+    "@uiShuffleSongs": {
+        "description": "User interface text"
+    },
+    "uiExitIpodMode": "Exit iPod Mode",
+    "@uiExitIpodMode": {
+        "description": "User interface text"
+    },
+    "uiSongs2": "{childCount} songs",
+    "@uiSongs2": {
+        "description": "User interface text",
+        "placeholders": {
+            "childCount": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiModern": "Modern",
+    "@uiModern": {
+        "description": "User interface text"
+    },
+    "uiEmpty": "Empty",
+    "@uiEmpty": {
+        "description": "User interface text"
+    },
+    "uiNothingPlaying": "Nothing playing",
+    "@uiNothingPlaying": {
+        "description": "User interface text"
+    },
+    "uiWordByWordLyrics": "Word-by-word lyrics",
+    "@uiWordByWordLyrics": {
+        "description": "User interface text"
+    },
+    "uiWhenYourServerOnlyHasLine": "When your server only has line lyrics, look for word-timed ones in the community AMLL lyrics database.",
+    "@uiWhenYourServerOnlyHasLine": {
+        "description": "User interface text"
+    },
+    "uiWordByWordLyricsFromNetease": "Word-by-word lyrics from NetEase",
+    "@uiWordByWordLyricsFromNetease": {
+        "description": "User interface text"
+    },
+    "uiCoversFarMoreSongsSendsThe": "Covers far more songs. Sends the title and artist of what you play to NetEase Cloud Music (unofficial).",
+    "@uiCoversFarMoreSongsSendsThe": {
+        "description": "User interface text"
+    },
+    "uiNoConfiguredSourceSupportsCreatingPlaylists": "No configured source supports creating playlists.",
+    "@uiNoConfiguredSourceSupportsCreatingPlaylists": {
+        "description": "User interface text"
+    },
+    "uiNoJellyfinServerConfiguredTheAddress": "No Jellyfin server configured. The address fields below only apply to Jellyfin — other sources have their own local/public address in Sources settings.",
+    "@uiNoJellyfinServerConfiguredTheAddress": {
+        "description": "User interface text"
+    },
+    "uiPinsSearches": "Pins & searches",
+    "@uiPinsSearches": {
+        "description": "User interface text"
+    },
+    "uiPinned": "Pinned ({pins}/{maxPins})",
+    "@uiPinned": {
+        "description": "User interface text",
+        "placeholders": {
+            "pins": {
+                "type": "Object"
+            },
+            "maxPins": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiPinAnAlbumArtistOrPlaylist": "Pin an album, artist or playlist to keep it here and on your home screen.",
+    "@uiPinAnAlbumArtistOrPlaylist": {
+        "description": "User interface text"
+    },
+    "uiNothingSearchedYet": "Nothing searched yet.",
+    "@uiNothingSearchedYet": {
+        "description": "User interface text"
+    },
+    "uiNew": "New",
+    "@uiNew": {
+        "description": "User interface text"
+    },
+    "uiNoSmartPlaylistsYet": "No smart playlists yet",
+    "@uiNoSmartPlaylistsYet": {
+        "description": "User interface text"
+    },
+    "uiCreateOneToAutoCollectTracks": "Create one to auto-collect tracks by rules",
+    "@uiCreateOneToAutoCollectTracks": {
+        "description": "User interface text"
+    },
+    "uiStreamedTrackCache": "Streamed track cache",
+    "@uiStreamedTrackCache": {
+        "description": "User interface text"
+    },
+    "uiCoverArtCache": "Cover art cache",
+    "@uiCoverArtCache": {
+        "description": "User interface text"
+    },
+    "uiOldLog": "Old log",
+    "@uiOldLog": {
+        "description": "User interface text"
+    },
+    "uiDelete": "Delete {profileName}?",
+    "@uiDelete": {
+        "description": "User interface text",
+        "placeholders": {
+            "profileName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiTheirAccountsAreForgottenOnThis": "Their accounts are forgotten on this TV. Nothing is deleted from the servers.",
+    "@uiTheirAccountsAreForgottenOnThis": {
+        "description": "User interface text"
+    },
+    "uiDelete2": "Delete",
+    "@uiDelete2": {
+        "description": "User interface text"
+    },
+    "uiAccounts": "Accounts",
+    "@uiAccounts": {
+        "description": "User interface text"
+    },
+    "uiNoAccountsYetAddOneTo": "No accounts yet. Add one to see music here.",
+    "@uiNoAccountsYetAddOneTo": {
+        "description": "User interface text"
+    },
+    "uiAddAnAccount": "Add an account",
+    "@uiAddAnAccount": {
+        "description": "User interface text"
+    },
+    "uiDeleteProfile": "Delete profile",
+    "@uiDeleteProfile": {
+        "description": "User interface text"
+    },
+    "uiManageProfiles": "Manage profiles",
+    "@uiManageProfiles": {
+        "description": "User interface text"
+    },
+    "uiWhoSListening": "Who's listening?",
+    "@uiWhoSListening": {
+        "description": "User interface text"
+    },
+    "uiChooseAProfileToRenameIt": "Choose a profile to rename it, change its colour or remove it.",
+    "@uiChooseAProfileToRenameIt": {
+        "description": "User interface text"
+    },
+    "uiEachProfileHasItsOwnAccounts": "Each profile has its own accounts and library.",
+    "@uiEachProfileHasItsOwnAccounts": {
+        "description": "User interface text"
+    },
+    "uiDone": "Done",
+    "@uiDone": {
+        "description": "User interface text"
+    },
+    "uiAddProfile": "Add profile",
+    "@uiAddProfile": {
+        "description": "User interface text"
+    },
+    "uiNewProfile": "New profile",
+    "@uiNewProfile": {
+        "description": "User interface text"
+    },
+    "uiCreate": "Create",
+    "@uiCreate": {
+        "description": "User interface text"
+    },
+    "uiAccount": "{sourceIds} account{sourceIds2}",
+    "@uiAccount": {
+        "description": "User interface text",
+        "placeholders": {
+            "sourceIds": {
+                "type": "Object"
+            },
+            "sourceIds2": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiSetUpFromYourPhone": "Set up from your phone",
+    "@uiSetUpFromYourPhone": {
+        "description": "User interface text"
+    },
+    "uiEnterTheDetailsHereInstead": "Enter the details here instead",
+    "@uiEnterTheDetailsHereInstead": {
+        "description": "User interface text"
+    },
+    "uiAddAccountsFromYourPhone": "Add accounts from your phone?",
+    "@uiAddAccountsFromYourPhone": {
+        "description": "User interface text"
+    },
+    "uiRefuse": "Refuse",
+    "@uiRefuse": {
+        "description": "User interface text"
+    },
+    "uiAdd": "Add",
+    "@uiAdd": {
+        "description": "User interface text"
+    },
+    "uiADevice2": "A device",
+    "@uiADevice2": {
+        "description": "User interface text"
+    },
+    "uiBandsFrameRateAndFrequencyRange": "Bands, frame rate and frequency range, for every style",
+    "@uiBandsFrameRateAndFrequencyRange": {
+        "description": "User interface text"
+    },
+    "uiColour": "Colour",
+    "@uiColour": {
+        "description": "User interface text"
+    },
+    "uiTheme": "Theme",
+    "@uiTheme": {
+        "description": "User interface text"
+    },
+    "uiCustom": "Custom",
+    "@uiCustom": {
+        "description": "User interface text"
+    },
+    "uiRainbow": "Rainbow",
+    "@uiRainbow": {
+        "description": "User interface text"
+    },
+    "uiReactivity": "Reactivity",
+    "@uiReactivity": {
+        "description": "User interface text"
+    },
+    "uiAttack": "Attack",
+    "@uiAttack": {
+        "description": "User interface text"
+    },
+    "uiRelease": "Release",
+    "@uiRelease": {
+        "description": "User interface text"
+    },
+    "uiTrebleBoost": "Treble boost",
+    "@uiTrebleBoost": {
+        "description": "User interface text"
+    },
+    "uiContrast": "Contrast",
+    "@uiContrast": {
+        "description": "User interface text"
+    },
+    "uiAutoGain": "Auto gain",
+    "@uiAutoGain": {
+        "description": "User interface text"
+    },
+    "uiQuietTracksMoveAsMuchAs": "Quiet tracks move as much as loud ones",
+    "@uiQuietTracksMoveAsMuchAs": {
+        "description": "User interface text"
+    },
+    "uiSizeAndMotion": "Size and motion",
+    "@uiSizeAndMotion": {
+        "description": "User interface text"
+    },
+    "uiShape": "Shape",
+    "@uiShape": {
+        "description": "User interface text"
+    },
+    "uiBarWidth": "Bar width",
+    "@uiBarWidth": {
+        "description": "User interface text"
+    },
+    "uiRoundness": "Roundness",
+    "@uiRoundness": {
+        "description": "User interface text"
+    },
+    "uiRingSize": "Ring size",
+    "@uiRingSize": {
+        "description": "User interface text"
+    },
+    "uiSpin": "Spin",
+    "@uiSpin": {
+        "description": "User interface text"
+    },
+    "uiParticleSize": "Particle size",
+    "@uiParticleSize": {
+        "description": "User interface text"
+    },
+    "uiGlow": "Glow",
+    "@uiGlow": {
+        "description": "User interface text"
+    },
+    "uiOff2": "off",
+    "@uiOff2": {
+        "description": "User interface text"
+    },
+    "uiThisSourceDoesnTSupportFavorites": "This source doesn't support favorites",
+    "@uiThisSourceDoesnTSupportFavorites": {
+        "description": "User interface text"
+    },
+    "uiSendingToYourLibrary2": "Sending '{trackName}' to your library…",
+    "@uiSendingToYourLibrary2": {
+        "description": "User interface text",
+        "placeholders": {
+            "trackName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCanTReachTheSidecarWill": "Can't reach the sidecar. '{trackName}' will be sent once it's back.",
+    "@uiCanTReachTheSidecarWill": {
+        "description": "User interface text",
+        "placeholders": {
+            "trackName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCouldnTAddToYourLibrary": "Couldn't add '{trackName}' to your library: {message}",
+    "@uiCouldnTAddToYourLibrary": {
+        "description": "User interface text",
+        "placeholders": {
+            "trackName": {
+                "type": "Object"
+            },
+            "message": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAddedToYourLibrary": "Added '{trackName}' to your library",
+    "@uiAddedToYourLibrary": {
+        "description": "User interface text",
+        "placeholders": {
+            "trackName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiAddedTo": "Added '{foundName}' to {playlistName}",
+    "@uiAddedTo": {
+        "description": "User interface text",
+        "placeholders": {
+            "foundName": {
+                "type": "Object"
+            },
+            "playlistName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiFailedToLoadItem": "Failed to load item '{itemName}'",
+    "@uiFailedToLoadItem": {
+        "description": "User interface text",
+        "placeholders": {
+            "itemName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiLostConnectionToPlaybackStaysThere": "Lost connection to {deviceName}. Playback stays there.",
+    "@uiLostConnectionToPlaybackStaysThere": {
+        "description": "User interface text",
+        "placeholders": {
+            "deviceName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCouldnTReachIsDiapasonOpen": "Couldn't reach {targetName}. Is Diapason open on it?",
+    "@uiCouldnTReachIsDiapasonOpen": {
+        "description": "User interface text",
+        "placeholders": {
+            "targetName": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiShareAnonymousUsageCounts": "Share anonymous usage counts",
+    "@uiShareAnonymousUsageCounts": {
+        "description": "User interface text"
+    },
+    "uiLetsTheDeveloperSeeHowMany": "Lets the developer see how many people use Diapason (e.g. app launches). No library, track or account data.",
+    "@uiLetsTheDeveloperSeeHowMany": {
+        "description": "User interface text"
+    },
+    "uiSendAnonymousBugReports": "Send anonymous bug reports",
+    "@uiSendAnonymousBugReports": {
+        "description": "User interface text"
+    },
+    "uiWhenTheAppHitsAnUnexpected": "When the app hits an unexpected error, send its type, a short message and the stack trace. URLs are removed.",
+    "@uiWhenTheAppHitsAnUnexpected": {
+        "description": "User interface text"
+    },
+    "uiTitle": "Title",
+    "@uiTitle": {
+        "description": "User interface text"
+    },
+    "uiArtist": "Artist",
+    "@uiArtist": {
+        "description": "User interface text"
+    },
+    "uiAlbum2": "Album",
+    "@uiAlbum2": {
+        "description": "User interface text"
+    },
+    "uiGenre": "Genre",
+    "@uiGenre": {
+        "description": "User interface text"
+    },
+    "uiYear": "Year",
+    "@uiYear": {
+        "description": "User interface text"
+    },
+    "uiFavorite2": "Favorite",
+    "@uiFavorite2": {
+        "description": "User interface text"
+    },
+    "uiPlayCount": "Play count",
+    "@uiPlayCount": {
+        "description": "User interface text"
+    },
+    "uiContains": "contains",
+    "@uiContains": {
+        "description": "User interface text"
+    },
+    "uiIs": "is",
+    "@uiIs": {
+        "description": "User interface text"
+    },
+    "uiIsNot": "is not",
+    "@uiIsNot": {
+        "description": "User interface text"
+    },
+    "uiGreaterThan": "greater than",
+    "@uiGreaterThan": {
+        "description": "User interface text"
+    },
+    "uiLessThan": "less than",
+    "@uiLessThan": {
+        "description": "User interface text"
+    },
+    "uiRandom": "Random",
+    "@uiRandom": {
+        "description": "User interface text"
+    },
+    "uiHome2": "Home",
+    "@uiHome2": {
+        "description": "User interface text"
+    },
+    "uiGenres": "Genres",
+    "@uiGenres": {
+        "description": "User interface text"
+    },
+    "uiSmart": "Smart",
+    "@uiSmart": {
+        "description": "User interface text"
+    },
+    "uiDiscover": "Discover",
+    "@uiDiscover": {
+        "description": "User interface text"
+    },
+    "uiYoutube": "YouTube",
+    "@uiYoutube": {
+        "description": "User interface text"
+    },
+    "uiRadio": "Radio",
+    "@uiRadio": {
+        "description": "User interface text"
+    },
+    "uiFolders": "Folders",
+    "@uiFolders": {
+        "description": "User interface text"
+    },
+    "uiLibrary": "Library",
+    "@uiLibrary": {
+        "description": "User interface text"
+    },
+    "uiExplore": "Explore",
+    "@uiExplore": {
+        "description": "User interface text"
+    },
+    "uiCommands": "Commands",
+    "@uiCommands": {
+        "description": "User interface text"
+    },
+    "uiGoTo": "Go to",
+    "@uiGoTo": {
+        "description": "User interface text"
+    },
+    "uiQuickActions": "Quick actions",
+    "@uiQuickActions": {
+        "description": "User interface text"
+    },
+    "uiMixesTracksLikeADjListens": "Mixes tracks like a DJ: listens to the end of each track and the start of the next, finds their tempo and bars, then lines the beats up and time-stretches the next track to match. Tracks without a clear beat get a smart crossfade that skips silence. An album's consecutive tracks stay gapless.",
+    "@uiMixesTracksLikeADjListens": {
+        "description": "User interface text"
+    },
+    "ui1OpenDiapasonOnYourPhone": "1. Open Diapason on your phone, on the same Wi-Fi as this TV.\n2. Go to Connect and tap the person icon next to this TV.\n3. Choose the accounts to send, then accept them here.",
+    "@ui1OpenDiapasonOnYourPhone": {
+        "description": "User interface text"
+    },
+    "uiWantsToAddAccountSTo": "{from} wants to add {sources} account(s) to the profile \"{profileName}\":\n{join}",
+    "@uiWantsToAddAccountSTo": {
+        "description": "User interface text",
+        "placeholders": {
+            "from": {
+                "type": "Object"
+            },
+            "sources": {
+                "type": "Object"
+            },
+            "profileName": {
+                "type": "Object"
+            },
+            "join": {
+                "type": "Object"
+            }
+        }
+    },
+    "ui1SignInToPlexIn": "1. Sign in to Plex in a browser, at app.plex.tv.\n2. Open any item, then its ⋮ menu, then \"Get Info\".\n3. Click \"View XML\" and copy the value after \"X-Plex-Token=\" in the address bar.",
+    "@ui1SignInToPlexIn": {
+        "description": "User interface text"
+    },
+    "uiSpokenPosition": "{position} of {duration}",
+    "@uiSpokenPosition": {
+        "description": "User interface text",
+        "placeholders": {
+            "position": {
+                "type": "Object"
+            },
+            "duration": {
+                "type": "Object"
+            }
+        }
+    },
+    "uiCouldNotDeleteDownloadLocationUnexpected": "Could not delete download location - unexpected downloads found in location.  Try running a downloads repair.",
+    "@uiCouldNotDeleteDownloadLocationUnexpected": {
+        "description": "User interface text"
+    },
+    "onbTestBanner": "Test mode: nothing is saved, nothing real is touched",
+    "@onbTestBanner": {
+        "description": "Setup assistant"
+    },
+    "onbSkipSetup": "Skip setup",
+    "@onbSkipSetup": {
+        "description": "Setup assistant"
+    },
+    "onbClose": "Close",
+    "@onbClose": {
+        "description": "Setup assistant"
+    },
+    "onbBack": "Back",
+    "@onbBack": {
+        "description": "Setup assistant"
+    },
+    "onbNext": "Continue",
+    "@onbNext": {
+        "description": "Setup assistant"
+    },
+    "onbSkipStep": "Later",
+    "@onbSkipStep": {
+        "description": "Setup assistant"
+    },
+    "onbStart": "Let's go",
+    "@onbStart": {
+        "description": "Setup assistant"
+    },
+    "onbFinish": "Open Diapason",
+    "@onbFinish": {
+        "description": "Setup assistant"
+    },
+    "onbFinishTest": "End the test",
+    "@onbFinishTest": {
+        "description": "Setup assistant"
+    },
+    "onbStepOf": "Step {current} of {total}",
+    "@onbStepOf": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "current": {
+                "type": "int"
+            },
+            "total": {
+                "type": "int"
+            }
+        }
+    },
+    "onbWelcomeTitle": "Welcome to Diapason",
+    "@onbWelcomeTitle": {
+        "description": "Setup assistant"
+    },
+    "onbWelcomeBody": "A few friendly steps and your music is ready. Everything can be changed later in Settings.",
+    "@onbWelcomeBody": {
+        "description": "Setup assistant"
+    },
+    "onbLanguage": "Language",
+    "@onbLanguage": {
+        "description": "Setup assistant"
+    },
+    "onbLanguageSystem": "System",
+    "@onbLanguageSystem": {
+        "description": "Setup assistant"
+    },
+    "onbLanguageMore": "More languages",
+    "@onbLanguageMore": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreTitle": "Coming from another device?",
+    "@onbRestoreTitle": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreBody": "Restore a Diapason backup to bring back your settings, servers, pins and playlists. Or start fresh.",
+    "@onbRestoreBody": {
+        "description": "Setup assistant"
+    },
+    "onbRestorePick": "Choose a backup file",
+    "@onbRestorePick": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreConfirm": "Restore this backup",
+    "@onbRestoreConfirm": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreMade": "Backup made on {date}",
+    "@onbRestoreMade": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "date": {
+                "type": "Object"
+            }
+        }
+    },
+    "onbRestoreDone": "Backup restored",
+    "@onbRestoreDone": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreFinishNow": "Everything is back: finish now",
+    "@onbRestoreFinishNow": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreNoSignIns": "This backup holds no passwords: you will sign in to your servers again.",
+    "@onbRestoreNoSignIns": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreFresh": "Nothing to restore? Just continue.",
+    "@onbRestoreFresh": {
+        "description": "Setup assistant"
+    },
+    "onbRestoreDemoName": "demo-backup.json",
+    "@onbRestoreDemoName": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesTitle": "Where is your music?",
+    "@onbSourcesTitle": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesBody": "Add one or several sources. Diapason merges them into a single library.",
+    "@onbSourcesBody": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesAdded": "Your sources",
+    "@onbSourcesAdded": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesAdd": "Add a source",
+    "@onbSourcesAdd": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesRemove": "Remove",
+    "@onbSourcesRemove": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesNone": "No source yet. You can also add them later.",
+    "@onbSourcesNone": {
+        "description": "Setup assistant"
+    },
+    "onbSourcesSaveLabel": "Add this source",
+    "@onbSourcesSaveLabel": {
+        "description": "Setup assistant"
+    },
+    "onbSourceAdded": "{name} added",
+    "@onbSourceAdded": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "name": {
+                "type": "Object"
+            }
+        }
+    },
+    "onbJellyfinSignIn": "Sign in to Jellyfin",
+    "@onbJellyfinSignIn": {
+        "description": "Setup assistant"
+    },
+    "onbJellyfinDemo": "In the real setup the Jellyfin sign-in opens here. In test mode, add a pretend server.",
+    "@onbJellyfinDemo": {
+        "description": "Setup assistant"
+    },
+    "onbJellyfinDemoAdd": "Add a pretend Jellyfin server",
+    "@onbJellyfinDemoAdd": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarTitle": "Sidecar",
+    "@onbSidecarTitle": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarBody": "Optional companion server that sends music to your library and can fetch from YouTube.",
+    "@onbSidecarBody": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarFound": "Found on your network",
+    "@onbSidecarFound": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarSearching": "Looking for a sidecar on your network…",
+    "@onbSidecarSearching": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarUse": "Use",
+    "@onbSidecarUse": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarUrl": "Address (from anywhere)",
+    "@onbSidecarUrl": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarLocal": "Address on the home network",
+    "@onbSidecarLocal": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarToken": "Token",
+    "@onbSidecarToken": {
+        "description": "Setup assistant"
+    },
+    "onbTest": "Save and test",
+    "@onbTest": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarOk": "Connected to the sidecar",
+    "@onbSidecarOk": {
+        "description": "Setup assistant"
+    },
+    "onbSidecarPaired": "Paired with {name}",
+    "@onbSidecarPaired": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "name": {
+                "type": "Object"
+            }
+        }
+    },
+    "onbDemoFailHint": "Test mode: an address containing \"fail\" simulates an error.",
+    "@onbDemoFailHint": {
+        "description": "Setup assistant"
+    },
+    "onbDemoError": "Simulated error: the address doesn't answer",
+    "@onbDemoError": {
+        "description": "Setup assistant"
+    },
+    "onbNeedAddress": "Enter an address first",
+    "@onbNeedAddress": {
+        "description": "Setup assistant"
+    },
+    "onbTaggerTitle": "Tag writer",
+    "@onbTaggerTitle": {
+        "description": "Setup assistant"
+    },
+    "onbTaggerBody": "Navidrome and Subsonic can't change tags. If your Diapason Sidecar has its tag writer switched on, connect it here.",
+    "@onbTaggerBody": {
+        "description": "Setup assistant"
+    },
+    "onbThemeTitle": "Make it yours",
+    "@onbThemeTitle": {
+        "description": "Setup assistant"
+    },
+    "onbThemeBody": "Pick a look. The whole wizard changes as you tap.",
+    "@onbThemeBody": {
+        "description": "Setup assistant"
+    },
+    "onbThemeAccent": "Accent color",
+    "@onbThemeAccent": {
+        "description": "Setup assistant"
+    },
+    "onbThemeDefault": "Default",
+    "@onbThemeDefault": {
+        "description": "Setup assistant"
+    },
+    "onbThemeAmoled": "Pure black (OLED)",
+    "@onbThemeAmoled": {
+        "description": "Setup assistant"
+    },
+    "onbThemeBackground": "Background",
+    "@onbThemeBackground": {
+        "description": "Setup assistant"
+    },
+    "onbThemeReduce": "Reduce effects",
+    "@onbThemeReduce": {
+        "description": "Setup assistant"
+    },
+    "onbHomeTitle": "Your home page",
+    "@onbHomeTitle": {
+        "description": "Setup assistant"
+    },
+    "onbHomeBody": "Suggestions from your taste and your own sections, together on one page. Pick what shows and in which order.",
+    "@onbHomeBody": {
+        "description": "Setup assistant"
+    },
+    "onbHomeSmart": "Suggestions",
+    "@onbHomeSmart": {
+        "description": "Setup assistant"
+    },
+    "onbHomeSmartBody": "Mixes, favorites, discoveries",
+    "@onbHomeSmartBody": {
+        "description": "Setup assistant"
+    },
+    "onbHomeCustom": "My sections",
+    "@onbHomeCustom": {
+        "description": "Setup assistant"
+    },
+    "onbHomeCustomBody": "Your own sections and actions",
+    "@onbHomeCustomBody": {
+        "description": "Setup assistant"
+    },
+    "onbHomeDiscovery": "How adventurous should suggestions be?",
+    "@onbHomeDiscovery": {
+        "description": "Setup assistant"
+    },
+    "onbHomeLibraryView": "Library view",
+    "@onbHomeLibraryView": {
+        "description": "Setup assistant"
+    },
+    "onbGrid": "Grid",
+    "@onbGrid": {
+        "description": "Setup assistant"
+    },
+    "onbList": "List",
+    "@onbList": {
+        "description": "Setup assistant"
+    },
+    "onbHomeEdit": "Arrange sections",
+    "@onbHomeEdit": {
+        "description": "Setup assistant"
+    },
+    "onbBarTitle": "The control bar",
+    "@onbBarTitle": {
+        "description": "Setup assistant"
+    },
+    "onbBarBody": "Choose what your player shows. The preview follows your choices.",
+    "@onbBarBody": {
+        "description": "Setup assistant"
+    },
+    "onbBarWaveform": "Waveform seek bar",
+    "@onbBarWaveform": {
+        "description": "Setup assistant"
+    },
+    "onbBarSpectrum": "Spectrum visualizer",
+    "@onbBarSpectrum": {
+        "description": "Setup assistant"
+    },
+    "onbBarBigCover": "Big cover art in the sidebar",
+    "@onbBarBigCover": {
+        "description": "Setup assistant"
+    },
+    "onbBarProgress": "Progress on the now playing bar",
+    "@onbBarProgress": {
+        "description": "Setup assistant"
+    },
+    "onbBarChips": "Audio quality chips on the player",
+    "@onbBarChips": {
+        "description": "Setup assistant"
+    },
+    "onbBarBottom": "Hide the player's bottom buttons",
+    "@onbBarBottom": {
+        "description": "Setup assistant"
+    },
+    "onbBarNotification": "Media notification buttons",
+    "@onbBarNotification": {
+        "description": "Setup assistant"
+    },
+    "onbBarShuffle": "Shuffle",
+    "@onbBarShuffle": {
+        "description": "Setup assistant"
+    },
+    "onbBarFavorite": "Favorite",
+    "@onbBarFavorite": {
+        "description": "Setup assistant"
+    },
+    "onbBarStop": "Stop",
+    "@onbBarStop": {
+        "description": "Setup assistant"
+    },
+    "onbBarSeek": "Seek bar",
+    "@onbBarSeek": {
+        "description": "Setup assistant"
+    },
+    "onbSoundTitle": "Sound and lyrics",
+    "@onbSoundTitle": {
+        "description": "Setup assistant"
+    },
+    "onbSoundBody": "How tracks follow each other and how lyrics appear.",
+    "@onbSoundBody": {
+        "description": "Setup assistant"
+    },
+    "onbSoundCrossfade": "Crossfade",
+    "@onbSoundCrossfade": {
+        "description": "Setup assistant"
+    },
+    "onbSoundCrossfadeOff": "Off",
+    "@onbSoundCrossfadeOff": {
+        "description": "Setup assistant"
+    },
+    "onbSoundSeconds": "{seconds} s",
+    "@onbSoundSeconds": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "seconds": {
+                "type": "int"
+            }
+        }
+    },
+    "onbSoundNormalize": "Even out volume between tracks",
+    "@onbSoundNormalize": {
+        "description": "Setup assistant"
+    },
+    "onbSoundRadio": "Keep playing similar music when the queue ends",
+    "@onbSoundRadio": {
+        "description": "Setup assistant"
+    },
+    "onbSoundAnimated": "Animated lyrics",
+    "@onbSoundAnimated": {
+        "description": "Setup assistant"
+    },
+    "onbSoundWord": "Word-by-word lyrics when available",
+    "@onbSoundWord": {
+        "description": "Setup assistant"
+    },
+    "onbSoundNetease": "Also search NetEase for word timing",
+    "@onbSoundNetease": {
+        "description": "Setup assistant"
+    },
+    "onbSoundEqualizer": "Equalizer",
+    "@onbSoundEqualizer": {
+        "description": "Setup assistant"
+    },
+    "onbOnlineTitle": "Connect your services",
+    "@onbOnlineTitle": {
+        "description": "Setup assistant"
+    },
+    "onbOnlineBody": "Keep your listening history and discover more. All optional.",
+    "@onbOnlineBody": {
+        "description": "Setup assistant"
+    },
+    "onbListenBrainz": "ListenBrainz token",
+    "@onbListenBrainz": {
+        "description": "Setup assistant"
+    },
+    "onbListenBrainzConnect": "Connect",
+    "@onbListenBrainzConnect": {
+        "description": "Setup assistant"
+    },
+    "onbListenBrainzOk": "ListenBrainz connected",
+    "@onbListenBrainzOk": {
+        "description": "Setup assistant"
+    },
+    "onbListenBrainzBad": "ListenBrainz refused this token",
+    "@onbListenBrainzBad": {
+        "description": "Setup assistant"
+    },
+    "onbLastFm": "Last.fm",
+    "@onbLastFm": {
+        "description": "Setup assistant"
+    },
+    "onbLastFmBody": "Scrobbling and similar artists",
+    "@onbLastFmBody": {
+        "description": "Setup assistant"
+    },
+    "onbYoutube": "YouTube",
+    "@onbYoutube": {
+        "description": "Setup assistant"
+    },
+    "onbYoutubeBody": "Search and play with yt-dlp or the sidecar",
+    "@onbYoutubeBody": {
+        "description": "Setup assistant"
+    },
+    "onbSetUp": "Set up",
+    "@onbSetUp": {
+        "description": "Setup assistant"
+    },
+    "onbNotInTest": "Not opened in test mode",
+    "@onbNotInTest": {
+        "description": "Setup assistant"
+    },
+    "onbDiscordTitle": "Show it off on Discord",
+    "@onbDiscordTitle": {
+        "description": "Setup assistant"
+    },
+    "onbDiscordBody": "Rich Presence shows friends what you're listening to.",
+    "@onbDiscordBody": {
+        "description": "Setup assistant"
+    },
+    "onbDiscordPreview": "Listening to Diapason",
+    "@onbDiscordPreview": {
+        "description": "Setup assistant"
+    },
+    "onbPrivacyTitle": "Privacy and updates",
+    "@onbPrivacyTitle": {
+        "description": "Setup assistant"
+    },
+    "onbPrivacyBody": "Nothing is shared unless you turn it on.",
+    "@onbPrivacyBody": {
+        "description": "Setup assistant"
+    },
+    "onbUpdates": "Check for updates at startup",
+    "@onbUpdates": {
+        "description": "Setup assistant"
+    },
+    "onbDoneTitle": "You're all set!",
+    "@onbDoneTitle": {
+        "description": "Setup assistant"
+    },
+    "onbDoneBody": "Enjoy your music.",
+    "@onbDoneBody": {
+        "description": "Setup assistant"
+    },
+    "onbDoneTestBody": "End of the test. Nothing was saved.",
+    "@onbDoneTestBody": {
+        "description": "Setup assistant"
+    },
+    "onbDoneSources": "{count, plural, =0{No source yet} =1{1 source} other{{count} sources}}",
+    "@onbDoneSources": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "onbDoneFurther": "Go further",
+    "@onbDoneFurther": {
+        "description": "Setup assistant"
+    },
+    "onbDoneDownloads": "Downloads",
+    "@onbDoneDownloads": {
+        "description": "Setup assistant"
+    },
+    "onbDoneAllSettings": "All settings",
+    "@onbDoneAllSettings": {
+        "description": "Setup assistant"
+    },
+    "onbSettingsTitle": "Setup assistant",
+    "@onbSettingsTitle": {
+        "description": "Setup assistant"
+    },
+    "onbSettingsSubtitle": "Go through the guided setup again",
+    "@onbSettingsSubtitle": {
+        "description": "Setup assistant"
+    },
+    "onbSettingsTestTitle": "Setup assistant (test mode)",
+    "@onbSettingsTestTitle": {
+        "description": "Setup assistant"
+    },
+    "onbSettingsTestSubtitle": "Try it without saving anything",
+    "@onbSettingsTestSubtitle": {
+        "description": "Setup assistant"
+    },
+    "backupPartSettings": "settings and home layout",
+    "@backupPartSettings": {
+        "description": "Setup assistant"
+    },
+    "backupPartSourcesAdded": "{count, plural, =1{1 new source} other{{count} new sources}}",
+    "@backupPartSourcesAdded": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "backupPartSourcesUpdated": "{count, plural, =1{1 updated source} other{{count} updated sources}}",
+    "@backupPartSourcesUpdated": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "backupPartPlaylists": "{count, plural, =1{1 smart playlist} other{{count} smart playlists}}",
+    "@backupPartPlaylists": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "backupPartPins": "{count, plural, =1{1 pin} other{{count} pins}}",
+    "@backupPartPins": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "backupPartHidden": "{count, plural, =1{1 hidden item} other{{count} hidden items}}",
+    "@backupPartHidden": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "backupPartLyrics": "{count, plural, =1{1 lyrics timing} other{{count} lyrics timings}}",
+    "@backupPartLyrics": {
+        "description": "Setup assistant",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "homeBlockBecause": "Because you listened to…",
+    "@homeBlockBecause": {},
+    "homeRowSuggestion": "Suggested by Diapason",
+    "@homeRowSuggestion": {},
+    "homeRowSection": "Your section",
+    "@homeRowSection": {},
+    "homeModulesTitle": "Home page modules",
+    "@homeModulesTitle": {},
+    "homeModulesSubtitle": "Drag to reorder; show or hide suggestions and your own sections",
+    "@homeModulesSubtitle": {},
+    "albumColorsTitle": "Colours from album covers",
+    "@albumColorsTitle": {},
+    "albumColorsSubtitle": "Tint the player and album pages from the cover. Off keeps your accent colour.",
+    "@albumColorsSubtitle": {},
+    "onbHomeBoth": "Both",
+    "@onbHomeBoth": {},
+    "onbHomeBothBody": "Everything on one page",
+    "@onbHomeBothBody": {},
+    "onbBarStyle": "Spectrum style",
+    "@onbBarStyle": {},
+    "onbBarPreviewHint": "This is the real player bar, playing along. Try its buttons.",
+    "@onbBarPreviewHint": {},
+    "onbBarPreviewConnect": "Diapason Connect",
+    "@onbBarPreviewConnect": {},
+    "onbMusicCredit": "Music: {title} by {artist}",
+    "@onbMusicCredit": {
+        "placeholders": {
+            "title": {
+                "type": "String"
+            },
+            "artist": {
+                "type": "String"
+            }
+        }
+    },
+    "onbMute": "Mute the music",
+    "@onbMute": {},
+    "onbUnmute": "Play the music",
+    "@onbUnmute": {},
+    "onbYtTitle": "YouTube on this computer",
+    "@onbYtTitle": {},
+    "onbYtBody": "Diapason can run yt-dlp itself to search and play YouTube. Optional.",
+    "@onbYtBody": {},
+    "onbYtChecking": "Looking for yt-dlp…",
+    "@onbYtChecking": {},
+    "onbYtMissing": "yt-dlp isn't set up yet",
+    "@onbYtMissing": {},
+    "onbYtReady": "yt-dlp {version} is ready",
+    "@onbYtReady": {
+        "placeholders": {
+            "version": {
+                "type": "String"
+            }
+        }
+    },
+    "onbYtUnsupported": "This build can't run downloaded programs. Use a sidecar instead.",
+    "@onbYtUnsupported": {},
+    "onbYtInstall": "Download and install",
+    "@onbYtInstall": {},
+    "onbYtDeno": "Also install Deno, which YouTube needs",
+    "@onbYtDeno": {},
+    "onbYtExisting": "I already have yt-dlp",
+    "@onbYtExisting": {},
+    "tvEdit": "Edit",
+    "@tvEdit": {
+        "description": "Action on an account, on the TV"
+    },
+    "tvTurnOn": "Turn on",
+    "@tvTurnOn": {
+        "description": "Action on an account, on the TV"
+    },
+    "tvTurnOff": "Turn off",
+    "@tvTurnOff": {
+        "description": "Action on an account, on the TV"
+    },
+    "tvRepeat": "Repeat",
+    "@tvRepeat": {
+        "description": "TV player: the button that cycles the repeat mode"
     }
 }

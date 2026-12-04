@@ -5,6 +5,7 @@ import 'package:diapason/models/media_source.dart';
 import 'package:diapason/services/backends/backend_registry.dart';
 import 'package:diapason/services/backends/media_backend.dart';
 import 'package:diapason/services/hidden_items_service.dart';
+import 'package:diapason/services/recommendation/recommendation_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 
@@ -154,15 +155,33 @@ class AggregateBackend {
 
   Future<BaseItemDto?> getItemById(BaseItemId id) async => _registry.forItemId(id)?.getItemById(id);
 
+  /// Fewer similar tracks than this from a server aren't a mix.
+  static const _usefulMix = 5;
+
+  /// Tracks similar to [item]. Jellyfin and YouTube have their own recommendations; for everything else (Subsonic
+  /// servers only know similar songs with an online agent configured), and whenever those come up short, Diapason's
+  /// own [RadioEngine] builds the mix from the whole library.
   Future<List<BaseItemDto>> getInstantMix(BaseItemDto item, {int? limit}) async {
     final backend = _registry.forItem(item);
-    if (backend == null || !backend.capabilities.instantMix) return const [];
+    if (backend == null) return const [];
+
+    final kind = backend.config.kind;
+    var server = const <BaseItemDto>[];
+    if (kind == MediaSourceKind.jellyfin || kind == MediaSourceKind.youtube) {
+      try {
+        if (backend.capabilities.instantMix) server = await backend.getInstantMix(item, limit: limit);
+      } catch (e) {
+        _log.warning("Instant mix from ${backend.config.name} failed: $e");
+      }
+      if (server.length >= _usefulMix || kind == MediaSourceKind.youtube) return server;
+    }
 
     try {
-      return await backend.getInstantMix(item, limit: limit);
-    } catch (e) {
-      _log.warning("Instant mix from ${backend.config.name} failed: $e");
-      return const [];
+      final mix = await RecommendationService.instance.mix(item, limit: limit ?? 50);
+      return mix.length > server.length ? mix : server;
+    } catch (e, stack) {
+      _log.warning("Could not build a mix for ${item.name}", e, stack);
+      return server;
     }
   }
 

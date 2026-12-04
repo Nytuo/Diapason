@@ -7,6 +7,7 @@ import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart' as jellyfin_models;
+import 'package:diapason/screens/desktop/desktop_player_bar_view.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/services/music_player_background_task.dart';
 import 'package:diapason/services/queue_service.dart';
@@ -49,75 +50,43 @@ class DesktopTransportControls extends StatelessWidget {
     final p = DesktopThemeScope.of(context);
     final audioHandler = GetIt.instance<MusicPlayerBackgroundTask>();
     final queueService = GetIt.instance<QueueService>();
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (showShuffleRepeat)
-          StreamBuilder<FinampPlaybackOrder>(
-            stream: queueService.getPlaybackOrderStream(),
-            initialData: FinampPlaybackOrder.linear,
-            builder: (context, snap) {
-              final shuffled = snap.data == FinampPlaybackOrder.shuffled;
-              return IconButton(
-                iconSize: 18,
-                color: shuffled ? p.accent : p.textSecondary,
-                icon: const Icon(TablerIcons.arrows_shuffle),
-                onPressed: () => queueService.togglePlaybackOrder(),
-              );
-            },
-          ),
-        IconButton(
-          iconSize: iconSize,
-          color: p.textPrimary,
-          tooltip: "Previous",
-          icon: const Icon(TablerIcons.player_skip_back),
-          onPressed: onPrevious ?? () => audioHandler.skipToPrevious(forceSkip: true),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Tooltip(
-            message: "Play/Pause",
-            child: SizedBox(
-              width: playSize + 20,
-              height: playSize + 20,
-              child: Material(
-                borderRadius: BorderRadius.circular(14),
-                color: p.accent.withValues(alpha: 0.15),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: onToggle ?? () => audioHandler.togglePlayback(),
-                  child: Icon(
-                    playing ? TablerIcons.player_pause : TablerIcons.player_play,
-                    size: playSize,
-                    color: p.accent,
-                  ),
-                ),
-              ),
+    return DesktopTransportRow(
+      playing: playing,
+      playSize: playSize,
+      iconSize: iconSize,
+      onPrevious: onPrevious ?? () => audioHandler.skipToPrevious(forceSkip: true),
+      onToggle: onToggle ?? () => audioHandler.togglePlayback(),
+      onNext: onNext ?? () => audioHandler.skipToNext(),
+      shuffle: !showShuffleRepeat
+          ? null
+          : StreamBuilder<FinampPlaybackOrder>(
+              stream: queueService.getPlaybackOrderStream(),
+              initialData: FinampPlaybackOrder.linear,
+              builder: (context, snap) {
+                final shuffled = snap.data == FinampPlaybackOrder.shuffled;
+                return IconButton(
+                  iconSize: 18,
+                  color: shuffled ? p.accent : p.textSecondary,
+                  icon: const Icon(TablerIcons.arrows_shuffle),
+                  onPressed: () => queueService.togglePlaybackOrder(),
+                );
+              },
             ),
-          ),
-        ),
-        IconButton(
-          iconSize: iconSize,
-          color: p.textPrimary,
-          tooltip: "Next",
-          icon: const Icon(TablerIcons.player_skip_forward),
-          onPressed: onNext ?? () => audioHandler.skipToNext(),
-        ),
-        if (showShuffleRepeat)
-          StreamBuilder<FinampLoopMode>(
-            stream: queueService.getLoopModeStream(),
-            initialData: FinampLoopMode.none,
-            builder: (context, snap) {
-              final mode = snap.data ?? FinampLoopMode.none;
-              return IconButton(
-                iconSize: 18,
-                color: mode == FinampLoopMode.none ? p.textSecondary : p.accent,
-                icon: Icon(mode == FinampLoopMode.one ? TablerIcons.repeat_once : TablerIcons.repeat),
-                onPressed: () => queueService.toggleLoopMode(),
-              );
-            },
-          ),
-      ],
+      repeat: !showShuffleRepeat
+          ? null
+          : StreamBuilder<FinampLoopMode>(
+              stream: queueService.getLoopModeStream(),
+              initialData: FinampLoopMode.none,
+              builder: (context, snap) {
+                final mode = snap.data ?? FinampLoopMode.none;
+                return IconButton(
+                  iconSize: 18,
+                  color: mode == FinampLoopMode.none ? p.textSecondary : p.accent,
+                  icon: Icon(mode == FinampLoopMode.one ? TablerIcons.repeat_once : TablerIcons.repeat),
+                  onPressed: () => queueService.toggleLoopMode(),
+                );
+              },
+            ),
     );
   }
 }
@@ -287,15 +256,9 @@ class _DesktopSeekBarState extends State<DesktopSeekBar> with SingleTickerProvid
       );
     } else {
       Widget slider(List<double> boundaries, int? hoveredSegment) => SliderTheme(
-        data: SliderThemeData(
-          trackHeight: 4,
+        data: desktopSeekSliderTheme(
+          p,
           trackShape: ChapterTrackShape(boundaries: boundaries, hoveredSegment: hoveredSegment),
-          activeTrackColor: p.accent,
-          inactiveTrackColor: p.surface,
-          secondaryActiveTrackColor: p.accent.withValues(alpha: 0.28),
-          thumbColor: p.accent,
-          overlayShape: SliderComponentShape.noOverlay,
-          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         ),
         child: Slider(
           value: value.toDouble(),
@@ -321,31 +284,11 @@ class _DesktopSeekBarState extends State<DesktopSeekBar> with SingleTickerProvid
         ? track
         : _waveformOr(context, p, track, value.toDouble(), seek);
 
-    // Fixed-width, tabular-figure time labels so a digit changing width in a
-    // proportional font (e.g. "1" vs "8") doesn't nudge the whole bar every
-    // second. Timestamps are given a little extra room once the track is an
-    // hour or longer.
-    final timeColumnWidth = widget.duration.inHours >= 1 ? 60.0 : 34.0;
-    final timeStyle = TextStyle(
-      color: p.textTertiary,
-      fontSize: 11,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-
-    return Row(
-      children: [
-        const SizedBox(width: 8),
-        SizedBox(
-          width: timeColumnWidth,
-          child: Text(showIndeterminate ? "--:--" : formatDuration(position), style: timeStyle),
-        ),
-        Expanded(child: seekTrack),
-        SizedBox(
-          width: timeColumnWidth,
-          child: Text(formatDuration(widget.duration), textAlign: TextAlign.right, style: timeStyle),
-        ),
-        const SizedBox(width: 8),
-      ],
+    return DesktopSeekRow(
+      elapsed: showIndeterminate ? "--:--" : formatDuration(position),
+      total: formatDuration(widget.duration),
+      hours: widget.duration.inHours >= 1,
+      track: seekTrack,
     );
   }
 }

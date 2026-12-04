@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/global_snackbar.dart';
 import 'package:diapason/services/friendly_error.dart';
 import 'package:diapason/services/update_service.dart';
@@ -17,7 +18,7 @@ Future<void> checkForUpdatesInteractive(
   if (info == null) {
     if (!silentIfUpToDate) {
       GlobalSnackbar.message(
-        (c) => reinstall ? "Couldn't reach GitHub releases." : "You're on the latest version.",
+        (c) => reinstall ? c.l10n.uiCouldnTReachGithubReleases : c.l10n.uiYouReOnTheLatestVersion,
         isConfirmation: !reinstall,
       );
     }
@@ -89,7 +90,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
     } catch (e, stack) {
       if (mounted) setState(() => _installing = false);
       final why = FriendlyError.reportGlobal("App update", e, stack);
-      GlobalSnackbar.message((c) => "The update couldn't be installed. $why");
+      GlobalSnackbar.message((c) => c.l10n.uiTheUpdateCouldnTBeInstalled(why));
     }
   }
 
@@ -106,7 +107,11 @@ class _UpdateDialogState extends State<UpdateDialog> {
               ? TablerIcons.refresh
               : (info.force ? TablerIcons.alert_triangle : TablerIcons.arrow_up_circle),
         ),
-        title: Text(widget.reinstall ? "Reinstall Diapason" : (info.force ? "Update required" : "Update available")),
+        title: Text(
+          widget.reinstall
+              ? context.l10n.uiReinstallDiapason
+              : (info.force ? context.l10n.uiUpdateRequired : context.l10n.uiUpdateAvailable),
+        ),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460, maxHeight: 420),
           child: Column(
@@ -115,20 +120,20 @@ class _UpdateDialogState extends State<UpdateDialog> {
             children: [
               Text(
                 widget.reinstall
-                    ? "Download and reinstall version ${info.version} from GitHub."
-                    : "Version ${info.version} is available — you have ${info.currentVersion}.",
+                    ? context.l10n.uiDownloadAndReinstallVersionFromGithub(info.version)
+                    : context.l10n.uiVersionIsAvailableYouHave(info.version, info.currentVersion),
                 style: theme.textTheme.bodyMedium,
               ),
               if (info.force) ...[
                 const SizedBox(height: 8),
                 Text(
-                  "This version is required to keep using Diapason.",
+                  context.l10n.uiThisVersionIsRequiredToKeep,
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
                 ),
               ],
               if (info.notes.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text("What's new", style: theme.textTheme.labelLarge),
+                Text(context.l10n.uiWhatSNew, style: theme.textTheme.labelLarge),
                 const SizedBox(height: 6),
                 Flexible(
                   child: SingleChildScrollView(child: Text(info.notes, style: theme.textTheme.bodySmall)),
@@ -139,7 +144,9 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 LinearProgressIndicator(value: _progress),
                 const SizedBox(height: 6),
                 Text(
-                  _progress == null ? "Downloading…" : "Downloading… ${(_progress! * 100).round()}%",
+                  _progress == null
+                      ? context.l10n.uiDownloading
+                      : context.l10n.uiDownloading2((_progress! * 100).round()),
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -148,11 +155,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
         ),
         actions: [
           if (!info.force)
-            TextButton(onPressed: _installing ? null : () => Navigator.of(context).pop(), child: const Text("Later")),
+            TextButton(
+              onPressed: _installing ? null : () => Navigator.of(context).pop(),
+              child: Text(context.l10n.uiLater),
+            ),
           FilledButton.icon(
             onPressed: _installing ? null : _onPrimaryAction,
             icon: Icon(_canInstallInApp ? TablerIcons.download : TablerIcons.external_link, size: 18),
-            label: Text(widget.reinstall ? "Reinstall" : (_canInstallInApp ? "Update" : "Download")),
+            label: Text(
+              widget.reinstall
+                  ? context.l10n.uiReinstall
+                  : (_canInstallInApp ? context.l10n.uiUpdate : context.l10n.uiDownload),
+            ),
           ),
         ],
       ),

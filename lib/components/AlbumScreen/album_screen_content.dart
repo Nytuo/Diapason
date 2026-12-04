@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/AlbumScreen/album_screen_content_flexible_space_bar.dart';
@@ -249,7 +250,7 @@ class PlaylistTrackSearchField extends StatelessWidget {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           isDense: true,
-          hintText: "Search in playlist",
+          hintText: context.l10n.uiSearchInPlaylist,
           prefixIcon: const Icon(TablerIcons.search, size: 18),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
         ),

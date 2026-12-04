@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -8,7 +9,6 @@ import 'package:diapason/components/album_image.dart';
 import 'package:diapason/components/favorite_button.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
-import 'package:diapason/screens/desktop/desktop_album_detail.dart';
 import 'package:diapason/screens/desktop/desktop_kit.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/components/global_snackbar.dart';
@@ -77,7 +77,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (tracks.isNotEmpty) ...[
-                        _heading(p, "Popular Tracks", key: _tracksKey),
+                        _heading(p, context.l10n.uiPopularTracks, key: _tracksKey),
                         for (final (i, track) in tracks.indexed)
                           DesktopTrackRow(
                             item: track,
@@ -104,7 +104,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                 },
               ),
             ),
-          SliverToBoxAdapter(child: _heading(p, "Albums", key: _albumsKey)),
+          SliverToBoxAdapter(child: _heading(p, context.l10n.uiAlbums2, key: _albumsKey)),
           if (albumsAsync.isLoading)
             const SliverToBoxAdapter(
               child: Padding(
@@ -157,8 +157,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DesktopDetailBackButton(color: p.textSecondary),
-            const SizedBox(height: 4),
+            const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -184,7 +183,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                     children: [
                       const SizedBox(height: 12),
                       Text(
-                        artist.name ?? "Unknown",
+                        artist.name ?? context.l10n.uiUnknown,
                         style: TextStyle(
                           color: p.textPrimary,
                           fontSize: 34,
@@ -208,14 +207,14 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                               child: Padding(
                                 padding: const EdgeInsets.only(top: 4),
                                 child: Text(
-                                  _bioExpanded ? "Show less" : "Read more",
+                                  _bioExpanded ? context.l10n.uiShowLess : context.l10n.uiReadMore,
                                   style: TextStyle(color: p.accent, fontSize: 13),
                                 ),
                               ),
                             ),
                           ),
                       ] else
-                        Text("$albumCount albums", style: TextStyle(color: p.textSecondary, fontSize: 14)),
+                        Text(context.l10n.uiAlbums(albumCount), style: TextStyle(color: p.textSecondary, fontSize: 14)),
                       const SizedBox(height: 14),
                       Row(
                         children: [
@@ -225,7 +224,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                             iconSize: 18,
                             color: p.accent,
                             iconColor: p.textInverse,
-                            tooltip: "Play mix",
+                            tooltip: context.l10n.uiPlayMix,
                             onPressed: () => GetIt.instance<AudioServiceHelper>().startInstantMixForArtists([artist]),
                           ),
                           const SizedBox(width: 8),
@@ -238,7 +237,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                             icon: TablerIcons.dots,
                             size: 36,
                             iconSize: 18,
-                            tooltip: "More",
+                            tooltip: context.l10n.uiMore2,
                             onPressed: () => openItemMenu(context: context, item: artist),
                           ),
                         ],
@@ -263,7 +262,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
       );
       final match = found.where((a) => (a.name ?? "").toLowerCase() == name.toLowerCase()).firstOrNull;
       if (match == null) {
-        GlobalSnackbar.message((c) => "$name is not in your library", isConfirmation: false);
+        GlobalSnackbar.message((c) => c.l10n.uiIsNotInYourLibrary(name), isConfirmation: false);
         return;
       }
       if (mounted) unawaited(DesktopRouter.pushNamed(context, ArtistScreen.routeName, arguments: match));
@@ -362,7 +361,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
             children: [
               Expanded(
                 child: Text(
-                  "Network",
+                  context.l10n.uiNetwork,
                   style: TextStyle(color: p.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -370,7 +369,7 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                 iconSize: 16,
                 visualDensity: VisualDensity.compact,
                 color: p.textSecondary,
-                tooltip: "Close",
+                tooltip: context.l10n.uiClose,
                 icon: const Icon(TablerIcons.x),
                 onPressed: () => setState(() => _networkOpen = false),
               ),
@@ -384,31 +383,32 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 6),
-                  if (info.begin != null) fact(born ? "Born" : "Founded", _date(info.begin!)),
-                  if (info.end != null) fact(born ? "Died" : "Ended", _date(info.end!)),
-                  if (info.place != null) fact(born ? "Born in" : "Founded in", info.place!, accent: true),
+                  if (info.begin != null) fact(born ? context.l10n.uiBorn : context.l10n.uiFounded, _date(info.begin!)),
+                  if (info.end != null) fact(born ? context.l10n.uiDied : context.l10n.uiEnded, _date(info.end!)),
+                  if (info.place != null)
+                    fact(born ? context.l10n.uiBornIn : context.l10n.uiFoundedIn, info.place!, accent: true),
                   if (info.tags.isNotEmpty) ...[
-                    label("Tags"),
+                    label(context.l10n.uiTags),
                     Text(info.tags.join("  ·  "), style: TextStyle(color: p.textSecondary, fontSize: 13)),
                   ],
                   if (info.labels.isNotEmpty) ...[
-                    label("Labels"),
+                    label(context.l10n.uiLabels),
                     for (final l in info.labels) row(l, TablerIcons.disc),
                   ],
                   if (info.members.isNotEmpty) ...[
-                    label("Members"),
+                    label(context.l10n.uiMembers),
                     for (final m in info.members) row(m, TablerIcons.user, onTap: () => _openSimilar(m)),
                   ],
                   if (info.similar.isNotEmpty) ...[
-                    label("Similar artists"),
+                    label(context.l10n.uiSimilarArtists),
                     for (final a in info.similar) row(a, TablerIcons.user, onTap: () => _openSimilar(a)),
                   ],
                   const SizedBox(height: 12),
                   Text(
                     [
-                      "Data from MusicBrainz, Wikipedia and ListenBrainz",
+                      context.l10n.uiDataFromMusicbrainzWikipediaAndListenbrainz,
                       if (info.portraitCredit != null && info.portraitCredit!.isNotEmpty)
-                        "Portrait: ${info.portraitCredit}",
+                        context.l10n.uiPortrait("${info.portraitCredit}"),
                     ].join(" · "),
                     style: TextStyle(color: p.textTertiary, fontSize: 10.5, height: 1.3),
                   ),
@@ -444,9 +444,9 @@ class _DesktopArtistDetailState extends ConsumerState<DesktopArtistDetail> {
               style: TextStyle(color: p.textTertiary, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.2),
             ),
           ),
-          link("About", _aboutKey),
-          if (hasTracks) link("Popular Tracks", _tracksKey),
-          link("Albums", _albumsKey),
+          link(context.l10n.uiAbout, _aboutKey),
+          if (hasTracks) link(context.l10n.uiPopularTracks, _tracksKey),
+          link(context.l10n.uiAlbums2, _albumsKey),
         ],
       ),
     );

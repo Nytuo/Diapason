@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/screens/ytdlp_settings_screen.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
 import 'package:diapason/services/youtube/ytdlp_config.dart';
@@ -82,7 +82,7 @@ void main() {
     availability = YouTubeAvailability();
     GetIt.instance
       ..registerSingleton<LocalYtDlpService>(local)
-      ..registerSingleton<UploaderClient>(UploaderClient())
+      ..registerSingleton<SidecarClient>(SidecarClient())
       ..registerSingleton<YouTubeAvailability>(availability);
   });
 
@@ -181,7 +181,7 @@ void main() {
     expect(FinampSettingsHelper.finampSettings.youtubeShowHits, isFalse);
   });
 
-  testWidgets('says which route is in use when both an uploader and this computer are available', (tester) async {
+  testWidgets('says which route is in use when both a sidecar and this computer are available', (tester) async {
     await open(tester);
     availability.status.value = const YouTubeStatus(source: YouTubeSource.local, localReady: true);
     await tester.pump();

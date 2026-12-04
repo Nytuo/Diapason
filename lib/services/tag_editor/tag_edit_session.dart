@@ -6,6 +6,10 @@ import 'package:diapason/models/media_source.dart';
 import 'package:diapason/services/backends/backend_registry.dart';
 import 'package:diapason/services/backends/local_backend.dart';
 import 'package:diapason/services/backends/media_backend.dart';
+import 'package:diapason/services/backends/subsonic_backend.dart';
+import 'package:diapason/services/tag_editor/after_save.dart';
+import 'package:diapason/services/tag_editor/replaygain.dart';
+import 'package:diapason/services/tag_editor/sidecar/tag_sidecar_client.dart';
 import 'package:diapason/services/tag_editor/audio_tags.dart';
 import 'package:diapason/services/tag_editor/match/musicbrainz.dart';
 import 'package:diapason/services/tag_editor/tag_edit_target.dart';
@@ -16,7 +20,24 @@ import 'package:logging/logging.dart';
 /// Editor state for one track or an album batch: the loaded values, the
 /// user's edits and the save logic. UI-agnostic so it can be tested.
 class TagEditSession extends ChangeNotifier {
-  TagEditSession({required this.item, required this.tracks, this.albumTarget, this.localBackend});
+  TagEditSession({
+    required this.item,
+    required this.tracks,
+    this.albumTarget,
+    this.localBackend,
+    this.rescan,
+    this.onLyricsSaved = refreshLyricsAfterSave,
+    FfmpegReplayGain? Function() localReplayGain = FfmpegReplayGain.find,
+  }) : _findReplayGain = localReplayGain;
+
+  final FfmpegReplayGain? Function() _findReplayGain;
+  late final FfmpegReplayGain? _localReplayGain = _findReplayGain();
+
+  /// Called for each track whose lyrics were saved, once the source has read the change.
+  final Future<void> Function(BaseItemDto track, {required bool removed}) onLyricsSaved;
+
+  /// Asks the server to read the files again after a tagger changed them.
+  final Future<void> Function()? rescan;
 
   static final _log = Logger("TagEditor");
 
@@ -49,6 +70,9 @@ class TagEditSession extends ChangeNotifier {
         : [item];
     final sorted = trackItems.sortedBy<num>((t) => (t.parentIndexNumber ?? 1) * 10000 + (t.indexNumber ?? 0));
     final kind = backend?.config.kind;
+    final subsonic = backend is SubsonicBackend ? backend : null;
+    final tagger = subsonic == null ? null : await TaggerSettings.load(subsonic.sourceId);
+    final client = tagger != null && tagger.isConfigured ? TaggerClient(tagger) : null;
 
     TagEditTarget trackTarget(BaseItemDto t) => switch (kind) {
       MediaSourceKind.local => () {
@@ -57,7 +81,10 @@ class TagEditSession extends ChangeNotifier {
       }(),
       MediaSourceKind.jellyfin => JellyfinTarget(t, config: backend!.config),
       MediaSourceKind.plex => PlexTarget(t, backend!.config),
-      MediaSourceKind.subsonic => ReadOnlyTarget(t, TagReadOnlyReason.subsonic),
+      MediaSourceKind.subsonic =>
+        client == null || subsonic == null
+            ? ReadOnlyTarget(t, TagReadOnlyReason.subsonic)
+            : SidecarTarget(t, client, subsonic.songDetails),
       MediaSourceKind.mpd => ReadOnlyTarget(t, TagReadOnlyReason.mpd),
       _ => ReadOnlyTarget(t, TagReadOnlyReason.youtube),
     };
@@ -74,6 +101,7 @@ class TagEditSession extends ChangeNotifier {
       tracks: sorted.map(trackTarget).toList(),
       albumTarget: albumTarget,
       localBackend: backend is LocalBackend ? backend : null,
+      rescan: client == null ? null : subsonic?.rescan,
     );
     final coverUrl = backend?.imageUrl(item, maxWidth: 600, maxHeight: 600);
     for (final t in [...session.tracks, ?albumTarget]) {
@@ -184,6 +212,35 @@ class TagEditSession extends ChangeNotifier {
       _albumChanged.isNotEmpty ||
       Iterable<int>.generate(edited.length).any((i) => changedFields(i).isNotEmpty);
 
+  /// Whether the loudness of these tracks can be measured: by the sidecar for its files, by an installed ffmpeg for
+  /// local ones.
+  bool get canCalculateReplayGain {
+    if (tracks.isEmpty || loadErrors.isNotEmpty || !canEdit(TagField.replayGainTrackGain, track: 0)) return false;
+    if (tracks.every((t) => t is SidecarTarget && t.ref != null)) return true;
+    return tracks.every((t) => t is LocalFileTarget) && _localReplayGain != null;
+  }
+
+  /// Measures every track (and the album as a whole) and puts the values in the fields; saving writes them.
+  /// Returns how many tracks got values: silent ones get none.
+  Future<int> calculateReplayGain() async {
+    final first = tracks.first;
+    final result = first is SidecarTarget
+        ? await first.client.replayGain([for (final t in tracks) (t as SidecarTarget).ref!], album: isAlbum)
+        : await _localReplayGain!.analyze([for (final t in tracks) t.localFile!.path], album: isAlbum);
+    var measured = 0;
+    for (final (i, track) in result.tracks.indexed) {
+      if (track == null) continue;
+      setTrack(i, TagField.replayGainTrackGain, [track.gain]);
+      setTrack(i, TagField.replayGainTrackPeak, [track.peak]);
+      measured++;
+    }
+    if (result.album case final album?) {
+      setShared(TagField.replayGainAlbumGain, [album.gain]);
+      setShared(TagField.replayGainAlbumPeak, [album.peak]);
+    }
+    return measured;
+  }
+
   /// Copies [matched]'s values for every editable field of track [i].
   void applyToTrack(int i, AudioTags matched, {Iterable<TagField>? only}) {
     for (final field in only ?? TagField.values) {
@@ -225,12 +282,16 @@ class TagEditSession extends ChangeNotifier {
   Future<Map<String, Object>> save() async {
     final errors = <String, Object>{};
     final albumHandlesCover = albumTarget?.canReplaceCover ?? false;
+    final newLyrics = <int, bool>{}; // track index: were they removed
     for (var i = 0; i < tracks.length; i++) {
       final fields = changedFields(i);
       final trackCover = albumHandlesCover ? const CoverUnchanged() : cover;
       if (fields.isEmpty && trackCover is CoverUnchanged) continue;
       try {
         await tracks[i].save(edited[i], fields, trackCover);
+        if (fields.contains(TagField.lyrics)) {
+          newLyrics[i] = edited[i][TagField.lyrics]?.trim().isEmpty ?? true;
+        }
       } catch (e, st) {
         _log.severe("Saving tags of ${tracks[i].item.name} failed", e, st);
         errors[tracks[i].item.name ?? "?"] = e;
@@ -245,6 +306,20 @@ class TagEditSession extends ChangeNotifier {
       }
     }
     if (localBackend != null) await localBackend!.scan();
+    if (rescan != null) {
+      try {
+        await rescan!();
+      } catch (e) {
+        _log.warning("The server didn't start a rescan; it will pick the changes up on its next one", e);
+      }
+    }
+    for (final MapEntry(key: i, value: removed) in newLyrics.entries) {
+      try {
+        await onLyricsSaved(tracks[i].item, removed: removed);
+      } catch (e) {
+        _log.warning("Couldn't refresh the lyrics of ${tracks[i].item.name}", e);
+      }
+    }
     if (errors.isEmpty) {
       cover = const CoverUnchanged();
       // Re-read what was actually stored.

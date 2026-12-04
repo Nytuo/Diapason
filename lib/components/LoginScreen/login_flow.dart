@@ -1,3 +1,9 @@
+import 'package:diapason/screens/language_selection_screen.dart';
+import 'package:diapason/screens/logs_screen.dart';
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/services/web/web_server_preset.dart';
@@ -13,6 +19,7 @@ import 'package:diapason/services/jellyfin_api_helper.dart';
 import 'package:diapason/services/server_client_discovery_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart';
 import 'package:logging/logging.dart';
@@ -72,12 +79,18 @@ class _LoginFlowState extends State<LoginFlow> {
       },
       child: Navigator(
         key: loginNavigatorKey,
-        initialRoute: widget.jellyfinOnly ? LoginServerSelectionPage.routeName : LoginSplashPage.routeName,
+        initialRoute: widget.jellyfinOnly
+            ? LoginServerSelectionPage.routeName
+            // The TV's own start screen has already said hello.
+            : DeviceFormFactorDetector.current.isTv && WebServerPreset.current == null
+            ? LoginSourceTypePage.routeName
+            : LoginSplashPage.routeName,
         onGenerateRoute: (RouteSettings settings) {
           Route<dynamic> route;
 
           Route<dynamic> createRoute(Widget page) => PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => page,
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                DeviceFormFactorDetector.current.isTv ? ColoredBox(color: TvStyle.background, child: page) : page,
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
               if (MediaQuery.disableAnimationsOf(context)) {
                 return child;
@@ -120,6 +133,7 @@ class _LoginFlowState extends State<LoginFlow> {
             case LoginSourceTypePage.routeName:
               route = createRoute(
                 LoginSourceTypePage(
+                  footer: DeviceFormFactorDetector.current.isTv ? const _TvLoginExtras() : null,
                   onKindSelected: (kind) {
                     if (kind == MediaSourceKind.jellyfin) {
                       loginNavigatorKey.currentState!.pushNamed(LoginServerSelectionPage.routeName);
@@ -201,8 +215,8 @@ class _LoginFlowState extends State<LoginFlow> {
                           "NextLetter",
                           "ToggleOsd",
                           "ToggleContextMenu",
-                          "Select",
-                          "Back",
+                          context.l10n.uiSelect2,
+                          context.l10n.uiBack,
                           "TakeScreenshot",
                           "SendKey",
                           "SendString",
@@ -210,8 +224,8 @@ class _LoginFlowState extends State<LoginFlow> {
                           "GoToSettings",
                           "VolumeUp",
                           "VolumeDown",
-                          "Mute",
-                          "Unmute",
+                          context.l10n.uiMute,
+                          context.l10n.uiUnmute,
                           "ToggleMute",
                           "SetVolume",
                           "SetAudioStreamIndex",
@@ -223,7 +237,7 @@ class _LoginFlowState extends State<LoginFlow> {
                           "SetRepeatMode",
                           "ChannelUp",
                           "ChannelDown",
-                          "Guide",
+                          context.l10n.uiGuide,
                           "ToggleStats",
                           "PlayMediaSource",
                           "PlayTrailers",
@@ -231,7 +245,7 @@ class _LoginFlowState extends State<LoginFlow> {
                           "PlayState",
                           "PlayNext",
                           "ToggleOsdMenu",
-                          "Play",
+                          context.l10n.uiPlay,
                           "SetMaxStreamingBitrate",
                           "SetPlaybackOrder",
                         ],
@@ -250,6 +264,34 @@ class _LoginFlowState extends State<LoginFlow> {
       ),
     );
   }
+}
+
+/// Logs and language, within reach before there is any account.
+class _TvLoginExtras extends StatelessWidget {
+  const _TvLoginExtras();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        TvButton(
+          icon: TablerIcons.file_text,
+          label: context.l10n.viewLogs,
+          size: 36,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pushNamed(LogsScreen.routeName),
+        ),
+        const SizedBox(width: 12),
+        TvButton(
+          icon: TablerIcons.language,
+          label: context.l10n.changeLanguage,
+          size: 36,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pushNamed(LanguageSelectionScreen.routeName),
+        ),
+      ],
+    ),
+  );
 }
 
 class ServerState {

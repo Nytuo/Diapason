@@ -17,7 +17,21 @@ import 'package:logging/logging.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 /// The patterns the animated visual can draw, in the order the shader numbers them.
-enum MilkdropPreset { plasma, kaleidoscope, tunnel, nebula, vortex }
+enum MilkdropPreset {
+  plasma,
+  kaleidoscope,
+  tunnel,
+  nebula,
+  vortex,
+  aurora,
+  ocean,
+  galaxy,
+  fireflies,
+  synthwave,
+  fractal,
+  ripples,
+  honeycomb,
+}
 
 extension MilkdropPresetLabel on MilkdropPreset {
   String label(AppLocalizations l10n) => switch (this) {
@@ -26,6 +40,14 @@ extension MilkdropPresetLabel on MilkdropPreset {
     MilkdropPreset.tunnel => l10n.visualPresetTunnel,
     MilkdropPreset.nebula => l10n.visualPresetNebula,
     MilkdropPreset.vortex => l10n.visualPresetVortex,
+    MilkdropPreset.aurora => l10n.visualPresetAurora,
+    MilkdropPreset.ocean => l10n.visualPresetOcean,
+    MilkdropPreset.galaxy => l10n.visualPresetGalaxy,
+    MilkdropPreset.fireflies => l10n.visualPresetFireflies,
+    MilkdropPreset.synthwave => l10n.visualPresetSynthwave,
+    MilkdropPreset.fractal => l10n.visualPresetFractal,
+    MilkdropPreset.ripples => l10n.visualPresetRipples,
+    MilkdropPreset.honeycomb => l10n.visualPresetHoneycomb,
   };
 }
 

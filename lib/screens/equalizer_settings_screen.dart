@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
@@ -30,12 +31,12 @@ class _EqualizerSettingsScreenState extends ConsumerState<EqualizerSettingsScree
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Equalizer"),
+        title: Text(context.l10n.uiEqualizer),
         leading: FinampAppBarBackButton(),
         actions: [
           IconButton(
             icon: const Icon(Icons.restart_alt),
-            tooltip: "Reset to flat",
+            tooltip: context.l10n.uiResetToFlat,
             onPressed: available
                 ? () {
                     unawaited(_audioHandler.applyEqualizerPreset("Flat"));
@@ -49,13 +50,13 @@ class _EqualizerSettingsScreenState extends ConsumerState<EqualizerSettingsScree
         padding: const EdgeInsets.only(bottom: 200.0),
         children: [
           if (!available)
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.info_outline),
-              title: Text("Not available on this device"),
-              subtitle: Text("This device doesn't provide the platform audio effect the equalizer needs."),
+              title: Text(context.l10n.uiNotAvailableOnThisDevice),
+              subtitle: Text(context.l10n.uiThisDeviceDoesnTProvideThe),
             ),
           SwitchListTile.adaptive(
-            title: const Text("Enable equalizer"),
+            title: Text(context.l10n.uiEnableEqualizer),
             value: enabled,
             onChanged: available ? _audioHandler.setEqualizerEnabled : null,
           ),

@@ -1,4 +1,4 @@
-/// A YouTube video as listed by yt-dlp (locally or via the uploader).
+/// A YouTube video as listed by yt-dlp (locally or via the sidecar).
 class YtEntry {
   const YtEntry({required this.id, required this.title, required this.artist, required this.durationSecs});
 

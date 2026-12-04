@@ -73,7 +73,7 @@ class QuickActionsService {
         assert(action.itemId != null);
         final item = await GetIt.instance<ProviderContainer>().read(itemByIdProvider(action.itemId!).future);
         if (item == null) {
-          GlobalSnackbar.message((_) => "Failed to load item '${action.itemName}'");
+          GlobalSnackbar.message((c) => c.l10n.uiFailedToLoadItem("${action.itemName}"));
         } else {
           await queueService.startPlayback(
             items: await loadChildTracksFromBaseItem(

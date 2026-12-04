@@ -1,5 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:diapason/components/AddToPlaylistScreen/add_to_playlist_list.dart';
+import 'package:diapason/components/AddToPlaylistScreen/desktop_playlist_dialog.dart';
+import 'package:diapason/components/desktop_toast.dart';
 import 'package:diapason/components/global_snackbar.dart';
 import 'package:diapason/components/themed_bottom_sheet.dart';
 import 'package:diapason/components/toggleable_list_tile.dart';
@@ -25,6 +27,11 @@ Future<void> showPlaylistActionsMenu({
   BaseItemDto? parentPlaylist,
 }) async {
   FeedbackHelper.feedback(FeedbackType.selection);
+
+  // A phone-sized sheet is cramped in a window: desktop gets its own dialog.
+  if (DesktopToast.applies) {
+    return showDesktopPlaylistDialog(context: context, items: items, parentPlaylist: parentPlaylist);
+  }
 
   var playlistsFuture = GetIt.instance<AggregateBackend>().getItems(includeItemTypes: "Playlist", sortBy: "SortName");
 

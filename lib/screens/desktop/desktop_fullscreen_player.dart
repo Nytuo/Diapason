@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/PlayerScreen/progress_slider.dart';
 import 'package:diapason/components/PlayerScreen/spectrum_visualizer.dart';
 import 'package:diapason/screens/desktop/desktop_ambient_background.dart';
@@ -143,7 +144,7 @@ class _DesktopFullscreenPlayerState extends ConsumerState<DesktopFullscreenPlaye
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    item?.title ?? "No track playing",
+                                    item?.title ?? context.l10n.uiNoTrackPlaying,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -202,13 +203,13 @@ class _DesktopFullscreenPlayerState extends ConsumerState<DesktopFullscreenPlaye
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: "Lyrics",
+                      tooltip: context.l10n.uiLyrics,
                       color: _showLyrics ? p.accent : p.textSecondary,
                       icon: const Icon(TablerIcons.microphone_2),
                       onPressed: () => setState(() => _showLyrics = !_showLyrics),
                     ),
                     IconButton(
-                      tooltip: "Exit fullscreen",
+                      tooltip: context.l10n.uiExitFullscreen,
                       color: p.textSecondary,
                       icon: const Icon(TablerIcons.arrows_minimize),
                       onPressed: widget.onExit,

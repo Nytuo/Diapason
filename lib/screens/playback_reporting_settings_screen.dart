@@ -1,8 +1,4 @@
-import 'package:diapason/utils/platform.dart';
-
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
-import 'package:diapason/components/PlaybackReportingSettingsScreen/discord_rpc_icon_selector.dart';
-import 'package:diapason/components/PlaybackReportingSettingsScreen/enabled_discord_rpc.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:flutter/material.dart';
@@ -23,8 +19,6 @@ class PlaybackReportingSettingsScreen extends StatefulWidget {
 class _PlaybackReportingSettingsScreenState extends State<PlaybackReportingSettingsScreen> {
   @override
   Widget build(BuildContext context) {
-    bool hasRpcSupport = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)!.playbackReportingSettingsTitle),
@@ -45,9 +39,6 @@ class _PlaybackReportingSettingsScreenState extends State<PlaybackReportingSetti
           const ReportQueueToServerToggle(),
           const PlayOnStaleDelayEditor(),
           const PlayOnReconnectionDelayEditor(),
-          if (hasRpcSupport) const Divider(),
-          if (hasRpcSupport) const EnabledDiscordRpc(),
-          if (hasRpcSupport) const DiscordRpcIconSelector(),
         ],
       ),
     );

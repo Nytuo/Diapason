@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/services/backends/aggregate_backend.dart';
 import 'package:diapason/services/music_player_background_task.dart';
 import 'package:diapason/services/queue_service.dart';
@@ -78,7 +79,7 @@ class IsFavorite extends _$IsFavorite {
         final applied = await GetIt.instance<AggregateBackend>().setFavorite(item!, isFavorite: isFavorite);
         if (!applied) {
           state = oldState;
-          GlobalSnackbar.message((context) => "This source doesn't support favorites");
+          GlobalSnackbar.message((context) => context.l10n.uiThisSourceDoesnTSupportFavorites);
           return;
         }
         state = isFavorite;

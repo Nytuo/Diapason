@@ -1,6 +1,6 @@
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/components/YtDlp/ytdlp_install_dialog.dart';
-import 'package:diapason/screens/uploader_settings_screen.dart';
+import 'package:diapason/screens/sidecar_settings_screen.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:diapason/services/friendly_error.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
@@ -239,9 +239,9 @@ class _YtDlpSettingsScreenState extends State<YtDlpSettingsScreen> {
             Text(YtDlpPaths.execBlockedReason ?? AppLocalizations.of(context)!.ytdlpUnsupportedDevice),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).pushNamed(UploaderSettingsScreen.routeName),
+              onPressed: () => Navigator.of(context).pushNamed(SidecarSettingsScreen.routeName),
               icon: const Icon(TablerIcons.cloud_upload),
-              label: Text(AppLocalizations.of(context)!.ytdlpUploaderSettings),
+              label: Text(AppLocalizations.of(context)!.ytdlpSidecarSettings),
             ),
           ],
         ],
@@ -300,12 +300,12 @@ class _YtDlpSettingsScreenState extends State<YtDlpSettingsScreen> {
         AppLocalizations.of(context)!.ytdlpOn,
         AppLocalizations.of(context)!.ytdlpUsingLocal,
       ),
-      YouTubeSource.uploader => (
+      YouTubeSource.sidecar => (
         TablerIcons.circle_check,
         AppLocalizations.of(context)!.ytdlpOn,
-        status.uploader.ytdlpVersion != null
-            ? AppLocalizations.of(context)!.ytdlpUsingUploaderVersion(status.uploader.ytdlpVersion!)
-            : AppLocalizations.of(context)!.ytdlpUsingUploader,
+        status.sidecar.ytdlpVersion != null
+            ? AppLocalizations.of(context)!.ytdlpUsingSidecarVersion(status.sidecar.ytdlpVersion!)
+            : AppLocalizations.of(context)!.ytdlpUsingSidecar,
       ),
       YouTubeSource.none => (TablerIcons.circle_x, AppLocalizations.of(context)!.ytdlpOff, status.problems.join("\n")),
     };
@@ -421,10 +421,10 @@ class _YtDlpSettingsScreenState extends State<YtDlpSettingsScreen> {
       ),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text(AppLocalizations.of(context)!.ytdlpPreferUploader),
-        subtitle: Text(AppLocalizations.of(context)!.ytdlpPreferUploaderSubtitle),
-        value: _cfg.preferUploader,
-        onChanged: (v) => _change(() => _cfg.preferUploader = v),
+        title: Text(AppLocalizations.of(context)!.ytdlpPreferSidecar),
+        subtitle: Text(AppLocalizations.of(context)!.ytdlpPreferSidecarSubtitle),
+        value: _cfg.preferSidecar,
+        onChanged: (v) => _change(() => _cfg.preferSidecar = v),
       ),
       SizedBox(height: 8),
       DropdownButtonFormField<YtAudioPreference>(

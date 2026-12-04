@@ -1369,33 +1369,33 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderEnabled(bool newUploaderEnabled) {
+  static void setSidecarEnabled(bool newSidecarEnabled) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderEnabled = newUploaderEnabled;
+    finampSettingsTemp.sidecarEnabled = newSidecarEnabled;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderUrl(String newUploaderUrl) {
+  static void setSidecarUrl(String newSidecarUrl) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderUrl = newUploaderUrl;
+    finampSettingsTemp.sidecarUrl = newSidecarUrl;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderToken(String newUploaderToken) {
+  static void setSidecarToken(String newSidecarToken) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderToken = newUploaderToken;
+    finampSettingsTemp.sidecarToken = newSidecarToken;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderNetworkPolicy(String newUploaderNetworkPolicy) {
+  static void setSidecarNetworkPolicy(String newSidecarNetworkPolicy) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderNetworkPolicy = newUploaderNetworkPolicy;
+    finampSettingsTemp.sidecarNetworkPolicy = newSidecarNetworkPolicy;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
@@ -1627,17 +1627,17 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderYtProxy(bool newUploaderYtProxy) {
+  static void setSidecarYtProxy(bool newSidecarYtProxy) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderYtProxy = newUploaderYtProxy;
+    finampSettingsTemp.sidecarYtProxy = newSidecarYtProxy;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderAllowInsecure(bool newUploaderAllowInsecure) {
+  static void setSidecarAllowInsecure(bool newSidecarAllowInsecure) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderAllowInsecure = newUploaderAllowInsecure;
+    finampSettingsTemp.sidecarAllowInsecure = newSidecarAllowInsecure;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
@@ -1651,9 +1651,9 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderWifiOnly(bool newUploaderWifiOnly) {
+  static void setSidecarWifiOnly(bool newSidecarWifiOnly) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderWifiOnly = newUploaderWifiOnly;
+    finampSettingsTemp.sidecarWifiOnly = newSidecarWifiOnly;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
@@ -1755,9 +1755,9 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
-  static void setUploaderLocalUrl(String newUploaderLocalUrl) {
+  static void setSidecarLocalUrl(String newSidecarLocalUrl) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
-    finampSettingsTemp.uploaderLocalUrl = newUploaderLocalUrl;
+    finampSettingsTemp.sidecarLocalUrl = newSidecarLocalUrl;
     Hive.box<FinampSettings>(
       "FinampSettings",
     ).put("FinampSettings", finampSettingsTemp);
@@ -2338,16 +2338,15 @@ extension FinampSettingsProviderSelectors
       .select((value) => value.requireValue.lastFmSessionKey);
   ProviderListenable<String> get lastFmUsername => finampSettingsProvider
       .select((value) => value.requireValue.lastFmUsername);
-  ProviderListenable<bool> get uploaderEnabled => finampSettingsProvider.select(
-    (value) => value.requireValue.uploaderEnabled,
+  ProviderListenable<bool> get sidecarEnabled => finampSettingsProvider.select(
+    (value) => value.requireValue.sidecarEnabled,
   );
-  ProviderListenable<String> get uploaderUrl =>
-      finampSettingsProvider.select((value) => value.requireValue.uploaderUrl);
-  ProviderListenable<String> get uploaderToken => finampSettingsProvider.select(
-    (value) => value.requireValue.uploaderToken,
-  );
-  ProviderListenable<String> get uploaderNetworkPolicy => finampSettingsProvider
-      .select((value) => value.requireValue.uploaderNetworkPolicy);
+  ProviderListenable<String> get sidecarUrl =>
+      finampSettingsProvider.select((value) => value.requireValue.sidecarUrl);
+  ProviderListenable<String> get sidecarToken =>
+      finampSettingsProvider.select((value) => value.requireValue.sidecarToken);
+  ProviderListenable<String> get sidecarNetworkPolicy => finampSettingsProvider
+      .select((value) => value.requireValue.sidecarNetworkPolicy);
   ProviderListenable<String> get interfaceMode => finampSettingsProvider.select(
     (value) => value.requireValue.interfaceMode,
   );
@@ -2421,15 +2420,16 @@ extension FinampSettingsProviderSelectors
       finampSettingsProvider.select(
         (value) => value.requireValue.resumeOnBluetoothConnect,
       );
-  ProviderListenable<bool> get uploaderYtProxy => finampSettingsProvider.select(
-    (value) => value.requireValue.uploaderYtProxy,
+  ProviderListenable<bool> get sidecarYtProxy => finampSettingsProvider.select(
+    (value) => value.requireValue.sidecarYtProxy,
   );
-  ProviderListenable<bool> get uploaderAllowInsecure => finampSettingsProvider
-      .select((value) => value.requireValue.uploaderAllowInsecure);
+  ProviderListenable<bool> get sidecarAllowInsecure => finampSettingsProvider
+      .select((value) => value.requireValue.sidecarAllowInsecure);
   ProviderListenable<String> get ytdlpConfigJson => finampSettingsProvider
       .select((value) => value.requireValue.ytdlpConfigJson);
-  ProviderListenable<bool> get uploaderWifiOnly => finampSettingsProvider
-      .select((value) => value.requireValue.uploaderWifiOnly);
+  ProviderListenable<bool> get sidecarWifiOnly => finampSettingsProvider.select(
+    (value) => value.requireValue.sidecarWifiOnly,
+  );
   ProviderListenable<int> get youtubeResultCount => finampSettingsProvider
       .select((value) => value.requireValue.youtubeResultCount);
   ProviderListenable<bool> get youtubeShowHits => finampSettingsProvider.select(
@@ -2457,8 +2457,8 @@ extension FinampSettingsProviderSelectors
       .select((value) => value.requireValue.analyticsPromptShown);
   ProviderListenable<bool> get autoRadioPreferYouTube => finampSettingsProvider
       .select((value) => value.requireValue.autoRadioPreferYouTube);
-  ProviderListenable<String> get uploaderLocalUrl => finampSettingsProvider
-      .select((value) => value.requireValue.uploaderLocalUrl);
+  ProviderListenable<String> get sidecarLocalUrl => finampSettingsProvider
+      .select((value) => value.requireValue.sidecarLocalUrl);
   ProviderListenable<bool> get noNetwork =>
       finampSettingsProvider.select((value) => value.requireValue.noNetwork);
   ProviderListenable<bool> get desktopBigCoverArt => finampSettingsProvider

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
 import 'package:diapason/components/Buttons/cta_medium.dart';
 import 'package:diapason/components/Buttons/simple_button.dart';
 import 'package:diapason/components/finamp_icon.dart';
@@ -42,8 +46,63 @@ class _LoginAuthenticationPageState extends State<LoginAuthenticationPage> {
     }
   }
 
+  Widget _buildTv(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final user = widget.connectionState?.selectedUser;
+    return TvFormPage(
+      title: l10n.loginFlowAuthenticationHeading,
+      width: 480,
+      children: [
+        if (user != null) ...[Center(child: JellyfinUserWidget(user: user)), const SizedBox(height: 14)],
+        Form(
+          key: formKey,
+          child: Column(
+            children: [
+              TvField(
+                autofocus: username == null,
+                label: l10n.username,
+                hint: l10n.usernameHint,
+                initialValue: username,
+                onSaved: (value) => username = value,
+                validator: (value) => (value?.isEmpty ?? false) ? l10n.usernameValidationMissingUsername : null,
+              ),
+              const SizedBox(height: 10),
+              TvField(
+                autofocus: username != null,
+                label: l10n.password,
+                hint: l10n.passwordHint,
+                obscure: true,
+                onSaved: (value) => password = value,
+                onSubmitted: (_) => unawaited(sendForm()),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TvButton(
+              icon: TablerIcons.chevron_left,
+              label: l10n.backToAccountSelection,
+              onPressed: () => popLoginStep(context),
+            ),
+            const SizedBox(width: 12),
+            TvButton(
+              icon: TablerIcons.login_2,
+              label: l10n.login,
+              selected: true,
+              onPressed: () => unawaited(sendForm()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (DeviceFormFactorDetector.current.isTv) return _buildTv(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 120),
       child: Padding(

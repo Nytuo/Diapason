@@ -1,8 +1,13 @@
+import 'package:diapason/components/SourcesSettingsScreen/source_form.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_focus.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/models/tv_profile.dart';
 import 'package:diapason/screens/sources_settings_screen.dart';
 import 'package:diapason/screens/tv/tv_widgets.dart';
 import 'package:diapason/services/tv/tv_profile_service.dart';
-import 'package:diapason/utils/tv_zoom.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:get_it/get_it.dart';
@@ -53,18 +58,13 @@ class _TvProfileEditScreenState extends State<TvProfileEditScreen> {
   Future<void> _delete() async {
     final profile = _profile;
     if (profile == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text("Delete ${profile.name}?"),
-        content: const Text("Their accounts are forgotten on this TV. Nothing is deleted from the servers."),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text("Cancel")),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text("Delete")),
-        ],
-      ),
+    final confirmed = await showTvConfirm(
+      context,
+      title: context.l10n.uiDelete(profile.name),
+      message: context.l10n.uiTheirAccountsAreForgottenOnThis,
+      confirm: context.l10n.uiDelete2,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await _service.delete(profile.id);
     if (mounted) Navigator.of(context).pop();
   }
@@ -72,79 +72,88 @@ class _TvProfileEditScreenState extends State<TvProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
-    if (profile == null) return const Scaffold(backgroundColor: Colors.black);
+    if (profile == null) return const TvScreen(child: SizedBox.shrink());
     final accounts = _service.sourcesOf(profile);
+    final l10n = context.l10n;
 
-    return TvNative(
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(48.0),
+    final who = Column(
+      children: [
+        TvAvatar(color: Color(profile.colorValue), initial: profile.initial, size: 128),
+        const SizedBox(height: 20),
+        TvField(label: l10n.uiName, controller: _name, onChanged: (value) => _service.rename(profile.id, value)),
+        const SizedBox(height: 18),
+        // Wide enough for four colours, so the eight make two even rows.
+        SizedBox(
+          width: 4 * 40 + 3 * 12,
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
             children: [
-              Row(
-                children: [
-                  TvAvatar(color: Color(profile.colorValue), initial: profile.initial, size: 96.0),
-                  const SizedBox(width: 32.0),
-                  Expanded(
-                    child: TextField(
-                      controller: _name,
-                      style: const TextStyle(color: Colors.white, fontSize: 24.0),
-                      textInputAction: TextInputAction.done,
-                      onChanged: (value) => _service.rename(profile.id, value),
-                      decoration: const InputDecoration(labelText: "Name", border: OutlineInputBorder()),
+              for (final color in TvProfile.defaultColors)
+                TvPressable(
+                  onPressed: () => _service.recolor(profile.id, color),
+                  builder: (context, focused) => TvFocusFrame(
+                    focused: focused,
+                    radius: 20,
+                    scale: 1.18,
+                    child: TvAvatar(
+                      color: Color(color),
+                      initial: "",
+                      size: 40,
+                      icon: color == profile.colorValue ? TablerIcons.check : null,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 32.0),
-              Wrap(
-                spacing: 16.0,
-                runSpacing: 16.0,
-                children: [
-                  for (final color in TvProfile.defaultColors)
-                    TvFocusable(
-                      onPressed: () => _service.recolor(profile.id, color),
-                      builder: (context, focused) => TvAvatar(
-                        color: Color(color),
-                        initial: "",
-                        size: 56.0,
-                        focused: focused || color == profile.colorValue,
-                        icon: color == profile.colorValue ? TablerIcons.check : null,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 40.0),
-              Text("Accounts", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
-              const SizedBox(height: 12.0),
-              if (accounts.isEmpty)
-                const Text(
-                  "No accounts yet. Add one to see music here.",
-                  style: TextStyle(color: Colors.white54, fontSize: 18.0),
                 ),
-              for (final account in accounts)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6.0),
-                  child: Text(
-                    "${account.name}  ·  ${account.kind.name}",
-                    style: const TextStyle(color: Colors.white70, fontSize: 20.0),
-                  ),
-                ),
-              const SizedBox(height: 24.0),
-              Wrap(
-                spacing: 16.0,
-                children: [
-                  TvPillButton(
-                    autofocus: true,
-                    icon: TablerIcons.plus,
-                    label: "Add an account",
-                    onPressed: _addAccount,
-                  ),
-                  TvPillButton(icon: TablerIcons.trash, label: "Delete profile", onPressed: _delete),
-                ],
-              ),
             ],
+          ),
+        ),
+      ],
+    );
+
+    final what = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.uiAccounts, style: TvStyle.heading),
+        const SizedBox(height: 10),
+        if (accounts.isEmpty) Text(l10n.uiNoAccountsYetAddOneTo, style: TvStyle.body.copyWith(color: TvStyle.textDim)),
+        for (final account in accounts)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Icon(sourceKindPresentation(account.kind, context).icon, size: 20, color: TvStyle.textDim),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    "${account.name}  ·  ${sourceKindPresentation(account.kind, context).label}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 18),
+        TvButton(autofocus: true, icon: TablerIcons.plus, label: l10n.uiAddAnAccount, onPressed: _addAccount),
+        const SizedBox(height: 10),
+        TvButton(icon: TablerIcons.trash, label: l10n.uiDeleteProfile, onPressed: _delete),
+      ],
+    );
+
+    return TvScreen(
+      child: TvRows(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: TvStyle.marginX, vertical: TvStyle.marginY),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 300, child: who),
+                const SizedBox(width: 56),
+                Expanded(child: what),
+              ],
+            ),
           ),
         ),
       ),

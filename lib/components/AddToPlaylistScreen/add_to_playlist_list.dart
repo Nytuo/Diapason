@@ -90,28 +90,7 @@ class _AddToPlaylistListState extends State<AddToPlaylistList> {
             icon: TablerIcons.plus,
             //accentColor: Theme.of(context).colorScheme.primary,
             onPressed: () async {
-              var itemsToAdd = widget.itemsToAdd;
-              // Albums and playlists do not seem to add in the correct order, so manually fetch and add all children instead of
-              // relying on server to do that.
-              if (itemsToAdd.length == 1 &&
-                  [
-                    BaseItemDtoType.album,
-                    BaseItemDtoType.playlist,
-                  ].contains(BaseItemDtoType.fromItem(itemsToAdd.first))) {
-                final children = await GetIt.instance<ProviderContainer>().read(
-                  getAlbumOrPlaylistTracksProvider(itemsToAdd.first).future,
-                );
-                itemsToAdd = children.$1;
-              }
-              if (!context.mounted) return;
-              var dialogResult = await showDialog<(Future<BaseItemId>, String?)?>(
-                context: context,
-                builder: (context) => NewPlaylistDialog(
-                  itemsToAdd: itemsToAdd.map((item) {
-                    return item.id;
-                  }).toList(),
-                ),
-              );
+              final dialogResult = await askForNewPlaylist(context, widget.itemsToAdd);
               if (dialogResult != null) {
                 var oldFuture = playlistsFuture;
                 setState(() {
@@ -121,27 +100,7 @@ class _AddToPlaylistListState extends State<AddToPlaylistList> {
                   playlistsFuture = oldFuture.then((value) => value + loadingItem);
                 });
                 try {
-                  var newId = await dialogResult.$1;
-                  // Give the server time to calculate an initial playlist image
-                  await Future<void>.delayed(const Duration(seconds: 1));
-                  final aggregateBackend = GetIt.instance<AggregateBackend>();
-                  var playlist = await aggregateBackend.getItemById(newId);
-                  if (playlist == null) {
-                    throw Exception("Couldn't find the playlist that was just created.");
-                  }
-
-                  String? trackId;
-                  if (widget.itemsToAdd.length == 1 &&
-                      BaseItemDtoType.fromItem(widget.itemsToAdd.first) == BaseItemDtoType.track) {
-                    var playlistItems = await aggregateBackend.getItems(parentItem: playlist);
-                    trackId = playlistItems
-                        .firstWhere((element) => element.id == widget.itemsToAdd.first.id)
-                        .playlistItemId;
-                  } else {
-                    // Provide a fake playlist id for playlists created with a non-track initial item.
-                    // It will not be used as non-tracks cannot be removed.
-                    trackId = "";
-                  }
+                  final (playlist, trackId) = await createdPlaylist(await dialogResult.$1, widget.itemsToAdd);
                   if (!context.mounted) return;
                   setState(() {
                     var newItem = [(playlist, false, trackId)];
@@ -157,6 +116,42 @@ class _AddToPlaylistListState extends State<AddToPlaylistList> {
       ),
     );
   }
+}
+
+/// Asks for the name of a new playlist holding [items]; completes with the creation in progress and the name.
+Future<(Future<BaseItemId>, String?)?> askForNewPlaylist(BuildContext context, List<BaseItemDto> items) async {
+  var itemsToAdd = items;
+  // Albums and playlists do not seem to add in the correct order, so manually fetch and add all children instead of
+  // relying on server to do that.
+  if (itemsToAdd.length == 1 &&
+      [BaseItemDtoType.album, BaseItemDtoType.playlist].contains(BaseItemDtoType.fromItem(itemsToAdd.first))) {
+    final children = await GetIt.instance<ProviderContainer>().read(
+      getAlbumOrPlaylistTracksProvider(itemsToAdd.first).future,
+    );
+    itemsToAdd = children.$1;
+  }
+  if (!context.mounted) return null;
+  return showDialog<(Future<BaseItemId>, String?)?>(
+    context: context,
+    builder: (context) => NewPlaylistDialog(itemsToAdd: [for (final item in itemsToAdd) item.id]),
+  );
+}
+
+/// The playlist just created as [id], and the id of the single track of [items] within it.
+Future<(BaseItemDto, String?)> createdPlaylist(BaseItemId id, List<BaseItemDto> items) async {
+  // Give the server time to calculate an initial playlist image
+  await Future<void>.delayed(const Duration(seconds: 1));
+  final backend = GetIt.instance<AggregateBackend>();
+  final playlist = await backend.getItemById(id);
+  if (playlist == null) {
+    throw Exception("Couldn't find the playlist that was just created.");
+  }
+  if (items.length == 1 && BaseItemDtoType.fromItem(items.first) == BaseItemDtoType.track) {
+    final entries = await backend.getItems(parentItem: playlist);
+    return (playlist, entries.firstWhere((e) => e.id == items.first.id).playlistItemId);
+  }
+  // A fake id for playlists created from something other than a track; unused, as those can't be removed.
+  return (playlist, "");
 }
 
 class AddToPlaylistTile extends ConsumerStatefulWidget {

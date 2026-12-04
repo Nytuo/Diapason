@@ -1,3 +1,7 @@
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_focus.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
 import 'package:diapason/components/Buttons/simple_button.dart';
 import 'package:diapason/components/finamp_icon.dart';
 import 'package:diapason/l10n/app_localizations.dart';
@@ -58,9 +62,96 @@ class _LoginUserSelectionPageState extends State<LoginUserSelectionPage> {
   late Future<bool> canQuickConnect = jellyfinApiHelper.checkQuickConnect();
   late Future<PublicUsersResponse> publicUsers = jellyfinApiHelper.loadPublicUsers();
 
+  Widget _buildQuickConnect() => FutureBuilder<bool>(
+    future: canQuickConnect,
+    builder: (context, snapshot) {
+      final quickConnectAvailable = snapshot.data ?? false;
+      if (snapshot.hasData && quickConnectAvailable) {
+        _quickConnectLogger.info("Quick connect available, initiating...");
+        widget.connectionState.quickConnectState = null;
+        return FutureBuilder<QuickConnectState>(
+          future: jellyfinApiHelper.initiateQuickConnect(),
+          builder: (context, snapshot) {
+            if (snapshot.hasData) {
+              widget.connectionState.quickConnectState = snapshot.data;
+              widget.connectionState.isConnected = true;
+              _quickConnectLogger.info("Quick connect state: ${widget.connectionState.quickConnectState.toString()}");
+              waitForQuickConnect();
+              _quickConnectLogger.info("Waiting for quick connect...");
+              return QuickConnectSection(
+                connectionState: widget.connectionState,
+                onAuthenticated: widget.onAuthenticated,
+              );
+            } else {
+              widget.connectionState.isConnected = false;
+              return QuickConnectSection(
+                connectionState: widget.connectionState,
+                onAuthenticated: widget.onAuthenticated,
+              );
+            }
+          },
+        );
+      } else {
+        _quickConnectLogger.severe("Quick connect not available!");
+        widget.connectionState.quickConnectState = null;
+        widget.connectionState.isConnected = true;
+        return Padding(
+          padding: const EdgeInsets.only(top: 16.0, bottom: 12.0),
+          child: Text(AppLocalizations.of(context)!.loginFlowQuickConnectDisabled, textAlign: TextAlign.center),
+        );
+      }
+    },
+  );
+
+  Widget _buildUsers() => FutureBuilder(
+    future: publicUsers,
+    builder: (context, snapshot) {
+      final users = snapshot.data?.users ?? const <UserDto>[];
+      final tv = DeviceFormFactorDetector.current.isTv;
+      return Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.start,
+        spacing: 10.0,
+        runSpacing: 12.0,
+        children: [
+          for (final (i, user) in users.indexed)
+            JellyfinUserWidget(
+              key: ValueKey(user.id),
+              user: user,
+              autofocus: tv && i == 0,
+              onPressed: () => widget.onUserSelected(user),
+            ),
+          JellyfinUserWidget(onPressed: () => widget.onUserSelected(null)),
+        ],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     jellyfinApiHelper.baseUrlTemp = Uri.parse(widget.serverState.baseUrl!);
+    if (DeviceFormFactorDetector.current.isTv) {
+      final l10n = AppLocalizations.of(context)!;
+      return TvFormPage(
+        title: l10n.loginFlowAccountSelectionHeading,
+        width: 640,
+        children: [
+          _buildQuickConnect(),
+          Text(l10n.loginFlowSelectAUser, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          _buildUsers(),
+          const SizedBox(height: 18),
+          Center(
+            child: TvButton(
+              icon: TablerIcons.chevron_left,
+              label: l10n.backToServerSelection,
+              size: 36,
+              onPressed: () => popLoginStep(context),
+            ),
+          ),
+        ],
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32.0),
@@ -87,91 +178,12 @@ class _LoginUserSelectionPageState extends State<LoginUserSelectionPage> {
                 ),
               ),
             ),
-            FutureBuilder<bool>(
-              future: canQuickConnect,
-              builder: (context, snapshot) {
-                final quickConnectAvailable = snapshot.data ?? false;
-                if (snapshot.hasData && quickConnectAvailable) {
-                  _quickConnectLogger.info("Quick connect available, initiating...");
-                  widget.connectionState.quickConnectState = null;
-                  return FutureBuilder<QuickConnectState>(
-                    future: jellyfinApiHelper.initiateQuickConnect(),
-                    builder: (context, snapshot) {
-                      if (snapshot.hasData) {
-                        widget.connectionState.quickConnectState = snapshot.data;
-                        widget.connectionState.isConnected = true;
-                        _quickConnectLogger.info(
-                          "Quick connect state: ${widget.connectionState.quickConnectState.toString()}",
-                        );
-                        waitForQuickConnect();
-                        _quickConnectLogger.info("Waiting for quick connect...");
-                        return QuickConnectSection(
-                          connectionState: widget.connectionState,
-                          onAuthenticated: widget.onAuthenticated,
-                        );
-                      } else {
-                        widget.connectionState.isConnected = false;
-                        return QuickConnectSection(
-                          connectionState: widget.connectionState,
-                          onAuthenticated: widget.onAuthenticated,
-                        );
-                      }
-                    },
-                  );
-                } else {
-                  _quickConnectLogger.severe("Quick connect not available!");
-                  widget.connectionState.quickConnectState = null;
-                  widget.connectionState.isConnected = true;
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 16.0, bottom: 12.0),
-                    child: Text(
-                      AppLocalizations.of(context)!.loginFlowQuickConnectDisabled,
-                      textAlign: TextAlign.center,
-                    ),
-                  );
-                }
-              },
-            ),
+            _buildQuickConnect(),
             Padding(
               padding: const EdgeInsets.only(left: 8.0, right: 8.0, top: 0, bottom: 8.0),
               child: Text(AppLocalizations.of(context)!.loginFlowSelectAUser, textAlign: TextAlign.center),
             ),
-            FutureBuilder(
-              future: publicUsers,
-              builder: (context, snapshot) {
-                if (snapshot.hasData) {
-                  final users = snapshot.data!.users;
-
-                  return Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.start,
-                    direction: Axis.horizontal,
-                    spacing: 10.0,
-                    runSpacing: 12.0,
-                    children: [
-                      for (var user in users)
-                        JellyfinUserWidget(
-                          user: user,
-                          onPressed: () {
-                            widget.onUserSelected(user);
-                          },
-                        ),
-                      JellyfinUserWidget(
-                        onPressed: () {
-                          widget.onUserSelected(null);
-                        },
-                      ),
-                    ],
-                  );
-                } else {
-                  return JellyfinUserWidget(
-                    onPressed: () {
-                      widget.onUserSelected(null);
-                    },
-                  );
-                }
-              },
-            ),
+            _buildUsers(),
           ],
         ),
       ),
@@ -181,6 +193,16 @@ class _LoginUserSelectionPageState extends State<LoginUserSelectionPage> {
 
 class QuickConnectSection extends StatelessWidget {
   const QuickConnectSection({super.key, required this.connectionState, required this.onAuthenticated});
+
+  Widget _code(BuildContext context) {
+    final code = connectionState.quickConnectState?.code ?? "";
+    final style = Theme.of(context).textTheme.displaySmall?.copyWith(fontFamily: "monospace", letterSpacing: 5.0);
+    final spelled = code.split("").join(" ");
+    // Nothing to select on a TV, where it would only catch the focus.
+    return DeviceFormFactorDetector.current.isTv
+        ? Text(code, style: style, semanticsLabel: spelled, textAlign: TextAlign.center)
+        : SelectableText(code, style: style, semanticsLabel: spelled, textAlign: TextAlign.center);
+  }
 
   final ConnectionState connectionState;
   final void Function()? onAuthenticated;
@@ -198,17 +220,7 @@ class QuickConnectSection extends StatelessWidget {
                     await Clipboard.setData(ClipboardData(text: connectionState.quickConnectState!.code!));
                   }
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4.0),
-                  child: SelectableText(
-                    connectionState.quickConnectState?.code ?? "",
-                    style: Theme.of(
-                      context,
-                    ).textTheme.displaySmall!.copyWith(fontFamily: "monospace", letterSpacing: 5.0),
-                    semanticsLabel: connectionState.quickConnectState?.code?.split("").join(" "),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 4.0), child: _code(context)),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8.0),
@@ -243,7 +255,9 @@ class JellyfinUserWidget extends StatelessWidget {
   final UserDto? user;
   final VoidCallback? onPressed;
 
-  JellyfinUserWidget({super.key, this.user, this.onPressed});
+  final bool autofocus;
+
+  JellyfinUserWidget({super.key, this.user, this.onPressed, this.autofocus = false});
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +318,18 @@ class JellyfinUserWidget extends StatelessWidget {
             const SizedBox(height: 4),
             Text(getUserNameText(), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
+        ),
+      );
+    }
+
+    if (onPressed != null && DeviceFormFactorDetector.current.isTv) {
+      return TvPressable(
+        autofocus: autofocus,
+        onPressed: onPressed!,
+        builder: (context, focused) => TvFocusFrame(
+          focused: focused,
+          radius: 14,
+          child: Padding(padding: const EdgeInsets.all(8), child: buildContent()),
         ),
       );
     }

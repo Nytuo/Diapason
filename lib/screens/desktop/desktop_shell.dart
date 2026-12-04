@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/YtDlp/youtube_setup_view.dart';
@@ -5,8 +6,6 @@ import 'package:diapason/components/update_dialog.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/screens/album_screen.dart';
 import 'package:diapason/screens/artist_screen.dart';
-import 'package:diapason/screens/genre_screen.dart';
-import 'package:diapason/screens/settings_screen.dart';
 import 'package:diapason/screens/analytics_settings_screen.dart';
 import 'package:diapason/services/updater_prefs.dart';
 import 'package:diapason/screens/desktop/desktop_visualizer_page.dart';
@@ -25,6 +24,7 @@ import 'package:diapason/screens/desktop/desktop_nav.dart';
 import 'package:diapason/screens/desktop/desktop_page_frame.dart';
 import 'package:diapason/screens/desktop/desktop_player_bar.dart';
 import 'package:diapason/screens/desktop/desktop_item_menu.dart';
+import 'package:diapason/screens/desktop/desktop_queue_panel.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/screens/desktop/desktop_sidebar.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
@@ -52,6 +52,7 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
   BaseItemDto? _detailItem;
   bool _detailIsArtist = false;
   bool _lyricsOpen = false;
+  bool _queueOpen = false;
   bool _fullscreen = false;
   bool _visualizerOpen = false;
   DesktopPalette? _palette;
@@ -74,7 +75,7 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Respect the "check automatically" toggle in Settings → Updates.
-      if (!await UpdaterPrefs.isAutoCheckEnabled()) return;
+      if (!UpdaterPrefs.automaticCheckAllowed || !await UpdaterPrefs.isAutoCheckEnabled()) return;
       if (mounted) await checkForUpdatesInteractive(context);
     });
   }
@@ -127,6 +128,11 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
   }
 
   void _select(DesktopNav nav) {
+    // The queue is a panel beside the page, not a page of its own.
+    if (nav == DesktopNav.queue) {
+      _setPanels(queue: true);
+      return;
+    }
     if (nav == _nav && _openPlaylist == null && _detailItem == null) return;
     setState(() {
       _nav = nav;
@@ -136,20 +142,29 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
     });
   }
 
+  /// Opens or closes a side panel. Both fit beside the content on a wide window; otherwise one replaces the other.
+  void _setPanels({bool? lyrics, bool? queue}) {
+    if (!mounted) return;
+    final roomForBoth = MediaQuery.sizeOf(context).width >= DesktopMetrics.bothSidePanelsFrom;
+    setState(() {
+      _lyricsOpen = lyrics ?? (_lyricsOpen && (roomForBoth || queue != true));
+      _queueOpen = queue ?? (_queueOpen && (roomForBoth || lyrics != true));
+    });
+  }
+
   /// The name of the page on screen: the open album, artist, genre or section, else the current tab.
   String _pageTitle(BuildContext context, RouteSettings? top) {
-    if (_searchQuery.trim().isNotEmpty) return _nav.label;
+    final section = _nav.group?.label ?? _nav.label;
+    if (_searchQuery.trim().isNotEmpty) return context.l10n.uiSearch;
     final arguments = top?.arguments;
     switch (top?.name) {
-      case AlbumScreen.routeName || ArtistScreen.routeName || GenreScreen.routeName when arguments is BaseItemDto:
-        final name = arguments.name;
-        if (name != null && name.isNotEmpty) return name;
+      // These pages open with the name in large type; saying it twice helps nobody.
+      case AlbumScreen.routeName || ArtistScreen.routeName:
+        return "";
       case DesktopSectionRoute.routeName when arguments is DesktopSectionRoute:
         return arguments.config.getTitle(AppLocalizations.of(context)!);
-      case SettingsScreen.routeName:
-        return "Settings";
     }
-    return _nav.label;
+    return section;
   }
 
   void _openPlaylistDetail(BaseItemDto playlist) {
@@ -236,9 +251,7 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
   }
 
   @override
-  void openLyrics() {
-    if (mounted && !_lyricsOpen) setState(() => _lyricsOpen = true);
-  }
+  void openLyrics() => _setPanels(lyrics: true);
 
   Future<void> _enterMiniMode() async {
     try {
@@ -334,14 +347,22 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
                   child: DesktopPanel(
                     child: Column(
                       children: [
-                        ValueListenableBuilder<RouteSettings?>(
-                          valueListenable: _contentNavigator.topSettings,
-                          builder: (context, top, _) => DesktopHeaderBar(
-                            title: _pageTitle(context, top),
-                            query: _searchQuery,
-                            onOpenSearch: _openPalette,
-                            onClearSearch: () => setState(() => _searchQuery = ""),
-                          ),
+                        ListenableBuilder(
+                          listenable: Listenable.merge([_contentNavigator.topSettings, _contentNavigator.header]),
+                          builder: (context, _) {
+                            final header = _contentNavigator.header.value;
+                            // A page with its own app bar is the header.
+                            if (header.pageHasOwnHeader && _searchQuery.trim().isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return DesktopHeaderBar(
+                              title: _pageTitle(context, _contentNavigator.topSettings.value),
+                              query: _searchQuery,
+                              onOpenSearch: _openPalette,
+                              onClearSearch: () => setState(() => _searchQuery = ""),
+                              onBack: header.canGoBack ? () => _contentNavigator.current?.maybePop() : null,
+                            );
+                          },
                         ),
                         Expanded(
                           child: _contentTheme(
@@ -388,10 +409,18 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
                     width: DesktopMetrics.lyricsWidth,
                     child: Column(
                       children: [
-                        _lyricsHeader(palette),
+                        DesktopSidePanelHeader(title: context.l10n.uiLyrics, onClose: () => _setPanels(lyrics: false)),
                         const Expanded(child: LyricsView()),
                       ],
                     ),
+                  ),
+                ],
+                if (_queueOpen) ...[
+                  const SizedBox(width: gap),
+                  DesktopPanel(
+                    chrome: true,
+                    width: DesktopMetrics.queueWidth,
+                    child: _contentTheme(palette, DesktopQueuePanel(onClose: () => _setPanels(queue: false))),
                   ),
                 ],
               ],
@@ -399,8 +428,10 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
           ),
           const SizedBox(height: gap),
           DesktopPlayerBar(
+            queueOpen: _queueOpen,
+            onToggleQueue: () => _setPanels(queue: !_queueOpen),
             lyricsOpen: _lyricsOpen,
-            onToggleLyrics: () => setState(() => _lyricsOpen = !_lyricsOpen),
+            onToggleLyrics: () => _setPanels(lyrics: !_lyricsOpen),
             onMiniPlayer: _enterMiniMode,
             onFullscreen: _toggleFullscreen,
             onOpenVisualizer: MilkdropShader.platformSupported ? () => setState(() => _visualizerOpen = true) : null,
@@ -426,28 +457,6 @@ class _DesktopShellState extends State<DesktopShell> implements DesktopRouteHost
             ),
           ),
       child: child,
-    );
-  }
-
-  Widget _lyricsHeader(DesktopPalette palette) {
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.only(left: 18, right: 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: palette.borderSubtle)),
-      ),
-      child: Row(
-        children: [
-          Text("Lyrics", style: palette.title.copyWith(fontSize: 15)),
-          const Spacer(),
-          IconButton(
-            iconSize: 18,
-            color: palette.textSecondary,
-            icon: const Icon(Icons.close),
-            onPressed: () => setState(() => _lyricsOpen = false),
-          ),
-        ],
-      ),
     );
   }
 }

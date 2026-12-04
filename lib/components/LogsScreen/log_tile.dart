@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/services/censored_log.dart';
@@ -86,7 +87,7 @@ class _LogTileState extends State<LogTile> {
                     ].join("\n");
                     try {
                       await Clipboard.setData(ClipboardData(text: text));
-                      GlobalSnackbar.message((_) => "Copied", isConfirmation: true);
+                      GlobalSnackbar.message((c) => c.l10n.uiCopied, isConfirmation: true);
                     } catch (e) {
                       GlobalSnackbar.error(e);
                     }

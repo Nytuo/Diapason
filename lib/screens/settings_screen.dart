@@ -1,9 +1,12 @@
+import 'dart:async';
+
+import 'package:diapason/screens/onboarding/onboarding_screen.dart';
+import 'package:diapason/screens/tagger_settings_screen.dart';
+import 'package:diapason/screens/discord_settings_screen.dart';
 import 'package:diapason/screens/plugins_settings_screen.dart';
 import 'package:diapason/utils/platform.dart';
 
 import 'package:diapason/screens/analytics_settings_screen.dart';
-import 'package:diapason/components/PlaybackReportingSettingsScreen/discord_rpc_icon_selector.dart';
-import 'package:diapason/components/PlaybackReportingSettingsScreen/enabled_discord_rpc.dart';
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
 import 'package:diapason/components/update_dialog.dart';
 import 'package:diapason/services/updater_prefs.dart';
@@ -30,7 +33,7 @@ import 'package:diapason/screens/wrapped_screen.dart';
 import 'package:diapason/screens/backup_screen.dart';
 import 'package:diapason/services/tvos/appletv_audio_channel.dart';
 import 'package:diapason/screens/scrobbling_settings_screen.dart';
-import 'package:diapason/screens/uploader_settings_screen.dart';
+import 'package:diapason/screens/sidecar_settings_screen.dart';
 import 'package:diapason/screens/ytdlp_settings_screen.dart';
 import 'package:diapason/screens/sources_settings_screen.dart';
 import 'package:diapason/screens/storage_settings_screen.dart';
@@ -109,6 +112,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final offline = ref.watch(finampSettingsProvider.isOffline);
     final clientCertInstalled = ref.watch(finampSettingsProvider.clientCertificate) != null;
 
+    void assistant(String route) => unawaited(Navigator.of(context, rootNavigator: true).pushNamed<void>(route));
+
     return [
       _Section(l10n.settingsSectionLibrary, TablerIcons.library, [
         _Entry(
@@ -131,6 +136,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           subtitle: l10n.settingsImportMusicSubtitle,
           onTap: _go(ImportScreen.routeName),
           keywords: ["files", "folder", "add"],
+        ),
+        _Entry(
+          icon: TablerIcons.wand,
+          title: l10n.onbSettingsTitle,
+          subtitle: l10n.onbSettingsSubtitle,
+          onTap: () => assistant(OnboardingScreen.routeName),
+          keywords: ["onboarding", "setup", "wizard", "welcome"],
+        ),
+        _Entry(
+          icon: TablerIcons.flask,
+          title: l10n.onbSettingsTestTitle,
+          subtitle: l10n.onbSettingsTestSubtitle,
+          onTap: () => assistant(OnboardingScreen.testRouteName),
+          keywords: ["onboarding", "setup", "demo", "test", "preview"],
         ),
         _Entry(
           icon: Icons.download,
@@ -168,11 +187,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         _Entry(
           icon: TablerIcons.cloud_upload,
-          title: l10n.settingsUploader,
-          subtitle: l10n.settingsUploaderSubtitle,
-          onTap: _go(UploaderSettingsScreen.routeName),
+          title: l10n.settingsSidecar,
+          subtitle: l10n.settingsSidecarSubtitle,
+          onTap: _go(SidecarSettingsScreen.routeName),
           keywords: ["server", "upload", "token", "pair", "wifi", "https", "tunnel"],
         ),
+        if (GetIt.instance<BackendRegistry>().ofKind(MediaSourceKind.subsonic).isNotEmpty)
+          _Entry(
+            icon: TablerIcons.tags,
+            title: l10n.taggerTitle,
+            subtitle: l10n.taggerSubtitle,
+            onTap: _go(TaggerSettingsScreen.routeName),
+            keywords: ["tags", "metadata", "editor", "navidrome", "subsonic", "sidecar"],
+          ),
         _Entry(
           icon: TablerIcons.broadcast,
           title: l10n.settingsScrobbling,
@@ -180,6 +207,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: _go(ScrobblingSettingsScreen.routeName),
           keywords: ["lastfm", "listenbrainz", "history", "discover"],
         ),
+        if (isDesktop)
+          _Entry(
+            icon: TablerIcons.brand_discord,
+            title: l10n.settingsDiscordRpc,
+            subtitle: l10n.discordRPCSettingDescription,
+            onTap: _go(DiscordSettingsScreen.routeName),
+            keywords: ["discord", "rpc", "presence", "activity", "status", "icon"],
+          ),
         _Entry(
           icon: TablerIcons.plug,
           title: l10n.pluginsTitle,
@@ -241,18 +276,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: _go(CastScreen.routeName),
             keywords: ["chromecast", "tv"],
           ),
-        if (isDesktop) ...[
-          _Entry(
-            title: l10n.settingsDiscordRpc,
-            keywords: ["discord", "rpc", "presence", "activity", "status"],
-            custom: (_) => const EnabledDiscordRpc(),
-          ),
-          _Entry(
-            title: l10n.settingsDiscordIcon,
-            keywords: ["discord", "rpc", "presence", "icon"],
-            custom: (_) => const DiscordRpcIconSelector(),
-          ),
-        ],
         _Entry(
           icon: TablerIcons.device_speaker,
           title: l10n.settingsConnect,

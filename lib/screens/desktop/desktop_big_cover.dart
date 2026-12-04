@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:diapason/components/album_image.dart';
 import 'package:diapason/extensions/localizations.dart';
+import 'package:diapason/screens/desktop/desktop_item_menu.dart';
 import 'package:diapason/screens/desktop/desktop_kit.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/services/current_album_image_provider.dart';
@@ -42,7 +45,13 @@ class _DesktopBigCoverState extends ConsumerState<DesktopBigCover> {
                   cursor: SystemMouseCursors.basic,
                   onEnter: (_) => setState(() => _hover = true),
                   onExit: (_) => setState(() => _hover = false),
-                  child: _cover(context, p),
+                  child: GestureDetector(
+                    onSecondaryTap: () {
+                      final track = ref.read(currentTrackProvider).value?.baseItem;
+                      if (track != null) unawaited(showDesktopNowPlayingMenu(context, track));
+                    },
+                    child: _cover(context, p),
+                  ),
                 ),
               ),
             ),

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:diapason/services/connect/connect_models.dart';
 import 'package:diapason/services/connect/connect_service.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
-import 'package:diapason/services/uploader/uploader_discovery_service.dart';
+import 'package:diapason/services/sidecar/sidecar_discovery_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 
@@ -39,8 +39,8 @@ class NoNetworkGuard extends HttpOverrides {
       _log.info("No network mode on: offline mode forced, Connect and discovery stopped");
       if (!FinampSettingsHelper.finampSettings.isOffline) FinampSetters.setIsOffline(true);
       if (GetIt.instance.isRegistered<ConnectService>()) await GetIt.instance<ConnectService>().stop();
-      if (GetIt.instance.isRegistered<UploaderDiscoveryService>()) {
-        await GetIt.instance<UploaderDiscoveryService>().stop();
+      if (GetIt.instance.isRegistered<SidecarDiscoveryService>()) {
+        await GetIt.instance<SidecarDiscoveryService>().stop();
       }
     } else {
       _log.info("No network mode off");

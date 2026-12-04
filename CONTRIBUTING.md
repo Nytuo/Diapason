@@ -317,12 +317,20 @@ The repo contains a [desktop file template](assets/Diapason.desktop.m4) and
 pre-generated icons following the XDG Icon Theme Specification
 in the [assets folder](assets/icon/linux).
 
+## Debug builds and your data
+
+Debug builds on macOS, Linux, Windows and Android are a separate application
+(`fr.nytuo.diapason.debug`, "Diapason Debug" on Windows) with their own settings,
+database, downloads and cache, so developing never touches the installed app's.
+Profile and release builds use the real ones. iOS and tvOS debug builds are not
+separated: on a real device they replace the installed app and use its data.
+
 ## Tests
 
 Tests are run locally, not in CI. Before pushing:
 
 ```bash
-tools/test.sh              # unit, widget and uploader contract tests
+tools/test.sh              # unit, widget and sidecar contract tests
 tools/test.sh integration  # the whole app against a local fake server
 ```
 

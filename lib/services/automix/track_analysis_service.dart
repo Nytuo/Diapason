@@ -59,7 +59,9 @@ class TrackAnalysisService {
     final key = "$_version-${window.name}-$id-${duration.inSeconds}";
     final cached = _memory[key];
     if (cached != null) return Future.value(cached);
-    return _inFlight[key] ??= _analyze(key, source, duration, window).whenComplete(() => _inFlight.remove(key));
+    return _inFlight[key] ??= _analyze(key, source, duration, window).whenComplete(() {
+      _inFlight.remove(key);
+    });
   }
 
   Future<BeatAnalysis?> _analyze(String key, AnalysisSource source, Duration duration, AnalysisWindow window) async {

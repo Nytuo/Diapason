@@ -1,14 +1,14 @@
+import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const _usageTitle = "Share anonymous usage counts";
-const _usageSubtitle =
-    "Lets the developer see how many people use Diapason (e.g. app launches). No library, track or account data.";
-const _bugTitle = "Send anonymous bug reports";
-const _bugSubtitle =
-    "When the app hits an unexpected error, send its type, a short message and the stack trace. URLs are removed.";
+String get _usageTitle => GlobalSnackbar.requireL10n.uiShareAnonymousUsageCounts;
+String get _usageSubtitle => GlobalSnackbar.requireL10n.uiLetsTheDeveloperSeeHowMany;
+String get _bugTitle => GlobalSnackbar.requireL10n.uiSendAnonymousBugReports;
+String get _bugSubtitle => GlobalSnackbar.requireL10n.uiWhenTheAppHitsAnUnexpected;
 
 class AnalyticsSettingsScreen extends ConsumerWidget {
   const AnalyticsSettingsScreen({super.key});
@@ -17,26 +17,20 @@ class AnalyticsSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Analytics & bug reports"), leading: FinampAppBarBackButton()),
+      appBar: AppBar(title: Text(context.l10n.uiAnalyticsBugReports), leading: FinampAppBarBackButton()),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 200.0),
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Text(
-              "Both options are off by default and independent of each other. Data goes to a self-hosted Aptabase "
-              "instance (analytics.nytuo.fr), is not linked to your account and is never sold or shared.",
-            ),
-          ),
+          Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 8), child: Text(context.l10n.uiBothOptionsAreOffByDefault)),
           SwitchListTile.adaptive(
-            title: const Text(_usageTitle),
-            subtitle: const Text(_usageSubtitle),
+            title: Text(_usageTitle),
+            subtitle: Text(_usageSubtitle),
             value: ref.watch(finampSettingsProvider.analyticsEnabled),
             onChanged: FinampSetters.setAnalyticsEnabled,
           ),
           SwitchListTile.adaptive(
-            title: const Text(_bugTitle),
-            subtitle: const Text(_bugSubtitle),
+            title: Text(_bugTitle),
+            subtitle: Text(_bugSubtitle),
             value: ref.watch(finampSettingsProvider.bugReportsEnabled),
             onChanged: FinampSetters.setBugReportsEnabled,
           ),
@@ -84,35 +78,34 @@ class _AnalyticsConsentDialogState extends State<AnalyticsConsentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text("Help improve Diapason?"),
+      title: Text(context.l10n.uiHelpImproveDiapason),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "Both are optional, anonymous and off unless you turn them on. You can change this any time in "
-              "Settings → Analytics & bug reports.",
-            ),
+            Text(context.l10n.uiBothAreOptionalAnonymousAndOff),
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text(_usageTitle),
-              subtitle: const Text(_usageSubtitle),
+              title: Text(_usageTitle),
+              subtitle: Text(_usageSubtitle),
               value: _usage,
               onChanged: (v) => setState(() => _usage = v),
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text(_bugTitle),
-              subtitle: const Text(_bugSubtitle),
+              title: Text(_bugTitle),
+              subtitle: Text(_bugSubtitle),
               value: _bugs,
               onChanged: (v) => setState(() => _bugs = v),
             ),
           ],
         ),
       ),
-      actions: [TextButton(onPressed: _finish, child: Text(_usage || _bugs ? "Save" : "No thanks"))],
+      actions: [
+        TextButton(onPressed: _finish, child: Text(_usage || _bugs ? context.l10n.uiSave : context.l10n.uiNoThanks)),
+      ],
     );
   }
 }

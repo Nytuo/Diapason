@@ -63,7 +63,7 @@ void main() {
     expect(MilkdropShader.presetFor(2, const Duration(minutes: 5)), MilkdropPreset.tunnel);
     expect(MilkdropShader.presetFor(-1, Duration.zero), MilkdropPreset.plasma);
     expect(MilkdropShader.presetFor(-1, const Duration(seconds: 31)), MilkdropPreset.kaleidoscope);
-    expect(MilkdropShader.presetFor(-1, const Duration(seconds: 30 * 5)), MilkdropPreset.plasma);
+    expect(MilkdropShader.presetFor(-1, Duration(seconds: 30 * MilkdropPreset.values.length)), MilkdropPreset.plasma);
   });
 
   test("the radial style is drawn around the cover only", () {

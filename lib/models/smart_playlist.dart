@@ -1,30 +1,43 @@
+import 'package:diapason/components/global_snackbar.dart';
 import 'dart:convert';
 
 enum SmartField {
-  title("Title"),
-  artist("Artist"),
-  album("Album"),
-  genre("Genre"),
-  year("Year"),
-  favorite("Favorite"),
-  playCount("Play count");
-
-  const SmartField(this.label);
-  final String label;
+  title,
+  artist,
+  album,
+  genre,
+  year,
+  favorite,
+  playCount;
 
   bool get isNumeric => this == SmartField.year || this == SmartField.playCount;
   bool get isBool => this == SmartField.favorite;
+
+  String get label => switch (this) {
+    SmartField.title => GlobalSnackbar.requireL10n.uiTitle,
+    SmartField.artist => GlobalSnackbar.requireL10n.uiArtist,
+    SmartField.album => GlobalSnackbar.requireL10n.uiAlbum2,
+    SmartField.genre => GlobalSnackbar.requireL10n.uiGenre,
+    SmartField.year => GlobalSnackbar.requireL10n.uiYear,
+    SmartField.favorite => GlobalSnackbar.requireL10n.uiFavorite2,
+    SmartField.playCount => GlobalSnackbar.requireL10n.uiPlayCount,
+  };
 }
 
 enum SmartOp {
-  contains("contains"),
-  equals("is"),
-  notEquals("is not"),
-  greaterThan("greater than"),
-  lessThan("less than");
+  contains,
+  equals,
+  notEquals,
+  greaterThan,
+  lessThan;
 
-  const SmartOp(this.label);
-  final String label;
+  String get label => switch (this) {
+    SmartOp.contains => GlobalSnackbar.requireL10n.uiContains,
+    SmartOp.equals => GlobalSnackbar.requireL10n.uiIs,
+    SmartOp.notEquals => GlobalSnackbar.requireL10n.uiIsNot,
+    SmartOp.greaterThan => GlobalSnackbar.requireL10n.uiGreaterThan,
+    SmartOp.lessThan => GlobalSnackbar.requireL10n.uiLessThan,
+  };
 }
 
 class SmartRule {
@@ -46,15 +59,21 @@ class SmartRule {
 }
 
 enum SmartSort {
-  title("Title"),
-  artist("Artist"),
-  album("Album"),
-  year("Year"),
-  playCount("Play count"),
-  random("Random");
+  title,
+  artist,
+  album,
+  year,
+  playCount,
+  random;
 
-  const SmartSort(this.label);
-  final String label;
+  String get label => switch (this) {
+    SmartSort.title => GlobalSnackbar.requireL10n.uiTitle,
+    SmartSort.artist => GlobalSnackbar.requireL10n.uiArtist,
+    SmartSort.album => GlobalSnackbar.requireL10n.uiAlbum2,
+    SmartSort.year => GlobalSnackbar.requireL10n.uiYear,
+    SmartSort.playCount => GlobalSnackbar.requireL10n.uiPlayCount,
+    SmartSort.random => GlobalSnackbar.requireL10n.uiRandom,
+  };
 }
 
 class SmartPlaylist {

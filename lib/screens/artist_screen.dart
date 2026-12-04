@@ -1,3 +1,5 @@
+import 'package:diapason/screens/tv/ui/tv_detail.dart';
+import 'package:diapason/utils/device_form_factor.dart';
 import 'package:diapason/components/ArtistScreen/artist_screen_content.dart';
 import 'package:diapason/components/now_playing_bar.dart';
 import 'package:diapason/models/jellyfin_models.dart';
@@ -21,6 +23,8 @@ class ArtistScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final BaseItemDto artist = widgetArtist ?? ModalRoute.settingsOf(context)!.arguments as BaseItemDto;
     final finampUserHelper = GetIt.instance<FinampUserHelper>();
+
+    if (DeviceFormFactorDetector.current.isTv) return TvArtistScreen(artist: artist);
 
     return Scaffold(
       extendBody: true,

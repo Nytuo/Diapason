@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/album_image.dart';
 import 'package:diapason/components/favorite_button.dart';
 import 'package:diapason/components/print_duration.dart';
@@ -347,7 +348,7 @@ class _DesktopTrackRowState extends ConsumerState<DesktopTrackRow> {
               IconButton(
                 iconSize: 18,
                 color: p.textSecondary,
-                tooltip: "More",
+                tooltip: context.l10n.uiMore2,
                 icon: const Icon(TablerIcons.dots),
                 onPressed: () => openItemMenu(context: context, item: item),
               ),

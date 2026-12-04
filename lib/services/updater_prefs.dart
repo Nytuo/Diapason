@@ -15,6 +15,10 @@ class UpdaterPrefs {
   // Legacy key from when this was Android-only; read for backwards compat.
   static const _legacyAndroidKey = "android_updater_auto_check";
 
+  /// Debug builds always carry an old local version number, so they never check by themselves. The manual
+  /// "check now" in Settings still works.
+  static bool get automaticCheckAllowed => !kDebugMode;
+
   @visibleForTesting
   static bool? autoCheckOverrideForTests;
 

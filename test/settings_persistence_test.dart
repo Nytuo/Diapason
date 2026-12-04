@@ -24,16 +24,16 @@ void main() {
   tearDown(() => env.dispose());
 
   group('defaults for a new install', () {
-    test('YouTube goes through the uploader when one is configured, and nothing else is on by surprise', () {
+    test('YouTube goes through the sidecar when one is configured, and nothing else is on by surprise', () {
       final s = FinampSettingsHelper.finampSettings;
 
-      expect(s.uploaderYtProxy, isTrue);
-      expect(s.uploaderEnabled, isFalse, reason: 'auto-upload is opt-in');
-      expect(s.uploaderUrl, isEmpty);
-      expect(s.uploaderToken, isEmpty);
-      expect(s.uploaderNetworkPolicy, 'local', reason: 'the safe policy');
-      expect(s.uploaderAllowInsecure, isFalse);
-      expect(s.uploaderWifiOnly, isFalse);
+      expect(s.sidecarYtProxy, isTrue);
+      expect(s.sidecarEnabled, isFalse, reason: 'auto-upload is opt-in');
+      expect(s.sidecarUrl, isEmpty);
+      expect(s.sidecarToken, isEmpty);
+      expect(s.sidecarNetworkPolicy, 'local', reason: 'the safe policy');
+      expect(s.sidecarAllowInsecure, isFalse);
+      expect(s.sidecarWifiOnly, isFalse);
       expect(s.rpcEnabled, isFalse, reason: 'Rich Presence shares what you listen to; it is opt-in');
       expect(s.youtubeResultCount, 20);
       expect(s.youtubeShowHits, isTrue);
@@ -45,15 +45,15 @@ void main() {
   });
 
   group('settings survive a restart', () {
-    test('every setting added for YouTube, the uploader and diagnostics', () async {
+    test('every setting added for YouTube, the sidecar and diagnostics', () async {
       env.updateSettings((s) {
-        s.uploaderEnabled = true;
-        s.uploaderUrl = 'https://music.example.com';
-        s.uploaderToken = 'abc';
-        s.uploaderNetworkPolicy = 'internet';
-        s.uploaderYtProxy = false;
-        s.uploaderAllowInsecure = true;
-        s.uploaderWifiOnly = true;
+        s.sidecarEnabled = true;
+        s.sidecarUrl = 'https://music.example.com';
+        s.sidecarToken = 'abc';
+        s.sidecarNetworkPolicy = 'internet';
+        s.sidecarYtProxy = false;
+        s.sidecarAllowInsecure = true;
+        s.sidecarWifiOnly = true;
         s.youtubeResultCount = 40;
         s.youtubeShowHits = false;
         s.youtubeShowNew = false;
@@ -67,13 +67,13 @@ void main() {
       await Hive.openBox<FinampSettings>('FinampSettings');
       final s = FinampSettingsHelper.finampSettings;
 
-      expect(s.uploaderEnabled, isTrue);
-      expect(s.uploaderUrl, 'https://music.example.com');
-      expect(s.uploaderToken, 'abc');
-      expect(s.uploaderNetworkPolicy, 'internet');
-      expect(s.uploaderYtProxy, isFalse);
-      expect(s.uploaderAllowInsecure, isTrue);
-      expect(s.uploaderWifiOnly, isTrue);
+      expect(s.sidecarEnabled, isTrue);
+      expect(s.sidecarUrl, 'https://music.example.com');
+      expect(s.sidecarToken, 'abc');
+      expect(s.sidecarNetworkPolicy, 'internet');
+      expect(s.sidecarYtProxy, isFalse);
+      expect(s.sidecarAllowInsecure, isTrue);
+      expect(s.sidecarWifiOnly, isTrue);
       expect(s.youtubeResultCount, 40);
       expect(s.youtubeShowHits, isFalse);
       expect(s.youtubeShowNew, isFalse);
@@ -88,7 +88,7 @@ void main() {
       const newest = {188, 189, 190, 191, 192, 193, 194, 195, 196};
       final adapter = FinampSettingsAdapter();
       final current = FinampSettingsHelper.finampSettings
-        ..uploaderYtProxy = false
+        ..sidecarYtProxy = false
         ..youtubeResultCount = 50;
 
       final writer = BinaryWriterImpl(Hive);
@@ -111,10 +111,10 @@ void main() {
       }
       final loaded = adapter.read(BinaryReaderImpl(old.toBytes(), Hive));
 
-      expect(loaded.uploaderYtProxy, isTrue, reason: 'default, not the false that was stored');
+      expect(loaded.sidecarYtProxy, isTrue, reason: 'default, not the false that was stored');
       expect(loaded.youtubeResultCount, 20);
       expect(loaded.logLevel, 'auto');
-      expect(loaded.uploaderWifiOnly, isFalse);
+      expect(loaded.sidecarWifiOnly, isFalse);
       expect(loaded.downloadLocationsMap, isNotEmpty, reason: 'and the old data itself is intact');
     });
   });

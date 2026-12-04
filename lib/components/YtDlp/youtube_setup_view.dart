@@ -1,6 +1,7 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/components/YtDlp/ytdlp_install_dialog.dart';
-import 'package:diapason/screens/uploader_settings_screen.dart';
+import 'package:diapason/screens/sidecar_settings_screen.dart';
 import 'package:diapason/screens/ytdlp_settings_screen.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
@@ -30,7 +31,7 @@ class YouTubeSetupView extends StatelessWidget {
                 children: [
                   Icon(TablerIcons.brand_youtube, size: 48, color: theme.colorScheme.outline),
                   const SizedBox(height: 16),
-                  Text("YouTube isn't set up yet", style: theme.textTheme.titleMedium),
+                  Text(context.l10n.uiYoutubeIsnTSetUpYet, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   for (final problem in status.problems)
                     Padding(
@@ -50,21 +51,21 @@ class YouTubeSetupView extends StatelessWidget {
                             if (installed) await availability.refresh();
                           },
                           icon: const Icon(TablerIcons.download),
-                          label: const Text("Set up yt-dlp here"),
+                          label: Text(context.l10n.uiSetUpYtDlpHere),
                         ),
                       if (LocalYtDlpService.supported)
                         OutlinedButton(
                           onPressed: () => DesktopRouter.pushNamed(context, YtDlpSettingsScreen.routeName),
-                          child: const Text("yt-dlp settings"),
+                          child: Text(context.l10n.uiYtDlpSettings),
                         ),
                       OutlinedButton.icon(
-                        onPressed: () => DesktopRouter.pushNamed(context, UploaderSettingsScreen.routeName),
+                        onPressed: () => DesktopRouter.pushNamed(context, SidecarSettingsScreen.routeName),
                         icon: const Icon(TablerIcons.cloud_upload),
-                        label: const Text("Use an uploader"),
+                        label: Text(context.l10n.uiUseAnSidecar),
                       ),
                     ],
                   ),
-                  TextButton(onPressed: availability.refresh, child: const Text("Check again")),
+                  TextButton(onPressed: availability.refresh, child: Text(context.l10n.uiCheckAgain)),
                 ],
               ),
             ),
@@ -93,7 +94,7 @@ Future<void> offerYtDlpSetupIfNeeded(BuildContext context) async {
   if (!context.mounted) return;
   if (availability.status.value.available) return;
   if (local.config.value.promptDismissed) return;
-  if (availability.status.value.uploaderWanted) return;
+  if (availability.status.value.sidecarWanted) return;
   if (_offeredThisSession) return;
   _offeredThisSession = true;
   final installed = await showYtDlpInstallDialog(context);

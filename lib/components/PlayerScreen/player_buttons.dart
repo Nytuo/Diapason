@@ -38,7 +38,7 @@ class PlayerButtons extends StatelessWidget {
         final mediaState = snapshot.data!;
         final playbackState = mediaState.playbackState;
         final fadeState = mediaState.fadeState;
-        // A YouTube track is downloaded by the uploader before it can play, which takes a few seconds: show it.
+        // A YouTube track is downloaded by the sidecar before it can play, which takes a few seconds: show it.
         final loading =
             playbackState.processingState == AudioProcessingState.loading ||
             playbackState.processingState == AudioProcessingState.buffering;

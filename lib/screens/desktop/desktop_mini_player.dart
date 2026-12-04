@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/PlayerScreen/progress_slider.dart';
 import 'package:diapason/components/album_image.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
@@ -50,7 +51,7 @@ class DesktopMiniPlayer extends ConsumerWidget {
                     const Spacer(),
                     IconButton(
                       iconSize: 18,
-                      tooltip: "Restore window",
+                      tooltip: context.l10n.uiRestoreWindow,
                       color: p.textSecondary,
                       icon: const Icon(TablerIcons.arrows_maximize),
                       onPressed: onExit,
@@ -82,7 +83,7 @@ class DesktopMiniPlayer extends ConsumerWidget {
                 child: Column(
                   children: [
                     Text(
-                      item?.title ?? "No track playing",
+                      item?.title ?? context.l10n.uiNoTrackPlaying,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),

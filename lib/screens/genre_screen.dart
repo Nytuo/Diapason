@@ -1,3 +1,5 @@
+import 'package:diapason/screens/tv/ui/tv_detail.dart';
+import 'package:diapason/utils/device_form_factor.dart';
 import 'package:diapason/services/finamp_user_helper.dart';
 import 'package:diapason/services/genre_screen_provider.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +36,8 @@ class _GenreScreenState extends ConsumerState<GenreScreen> {
   @override
   Widget build(BuildContext context) {
     final BaseItemDto genre = widget.widgetGenre ?? ModalRoute.settingsOf(context)!.arguments as BaseItemDto;
+
+    if (DeviceFormFactorDetector.current.isTv) return TvGenreScreen(genre: genre);
 
     return Scaffold(
       extendBody: true,

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
@@ -13,8 +17,8 @@ import 'package:logging/logging.dart';
 final _log = Logger("RadioStations");
 
 /// Starts [item] (a station from Radio Browser, the user's own list or a
-/// server) as a one-item live queue.
-Future<void> playRadioItem(BuildContext context, BaseItemDto item) async {
+/// server) as a one-item live queue. False if it couldn't be tuned in.
+Future<bool> playRadioItem(BuildContext context, BaseItemDto item) async {
   final l10n = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
@@ -29,13 +33,15 @@ Future<void> playRadioItem(BuildContext context, BaseItemDto item) async {
         id: item.id,
       ),
     );
+    return true;
   } catch (e, stack) {
     final why = FriendlyError.report(_log, "Tune in to '${item.name}'", e, stack);
     messenger?.showSnackBar(SnackBar(content: Text(l10n.radioStationsPlayError(why))));
+    return false;
   }
 }
 
-Future<void> playRadioStation(BuildContext context, RadioStation station) =>
+Future<bool> playRadioStation(BuildContext context, RadioStation station) =>
     playRadioItem(context, station.toBaseItem(isFavorite: RadioStationStore.isSaved(station.id)));
 
 /// The station's logo, or a radio icon when it has none (or it fails to load).
@@ -126,6 +132,15 @@ class RadioStationTile extends StatelessWidget {
 
 Future<void> confirmDeleteStation(BuildContext context, RadioStation station) async {
   final l10n = AppLocalizations.of(context)!;
+  if (DeviceFormFactorDetector.current.isTv) {
+    final yes = await showTvConfirm(
+      context,
+      title: l10n.radioStationsDeleteConfirm(station.name),
+      confirm: l10n.radioStationsDelete,
+    );
+    if (yes) await RadioStationStore.remove(station.id);
+    return;
+  }
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -208,6 +223,77 @@ class _RadioStationDialogState extends State<_RadioStationDialog> {
     final l10n = AppLocalizations.of(context)!;
     String? optionalUrl(String? v) =>
         (v ?? "").trim().isEmpty || RadioStationStore.isValidStreamUrl(v!) ? null : l10n.radioStationsInvalidUrl;
+    String? streamUrl(String? v) => RadioStationStore.isValidStreamUrl(v ?? "") ? null : l10n.radioStationsInvalidUrl;
+    String? name(String? v) => (v ?? "").trim().isEmpty ? l10n.radioStationsNameRequired : null;
+
+    if (DeviceFormFactorDetector.current.isTv) {
+      const gap = SizedBox(height: 8, width: 8);
+      return TvDialog(
+        title: widget.station == null ? l10n.radioStationsAdd : l10n.radioStationsEdit,
+        width: 640,
+        children: [
+          Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                TvField(autofocus: true, label: l10n.radioStationsName, controller: _name, validator: name),
+                gap,
+                TvField(
+                  label: l10n.radioStationsStreamUrl,
+                  hint: l10n.radioStationsStreamUrlHint,
+                  controller: _url,
+                  keyboardType: TextInputType.url,
+                  validator: streamUrl,
+                ),
+                gap,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TvField(
+                        label: l10n.radioStationsFaviconUrl,
+                        controller: _favicon,
+                        keyboardType: TextInputType.url,
+                        validator: optionalUrl,
+                      ),
+                    ),
+                    gap,
+                    Expanded(
+                      child: TvField(
+                        label: l10n.radioStationsHomepage,
+                        controller: _homepage,
+                        keyboardType: TextInputType.url,
+                        validator: optionalUrl,
+                      ),
+                    ),
+                  ],
+                ),
+                gap,
+                TvField(label: l10n.radioStationsTagsField, controller: _tags),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TvButton(
+                icon: TablerIcons.x,
+                label: MaterialLocalizations.of(context).cancelButtonLabel,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(width: 12),
+              TvButton(
+                icon: TablerIcons.check,
+                label: l10n.save,
+                selected: true,
+                onPressed: () => unawaited(_submit()),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
 
     return AlertDialog(
       title: Text(widget.station == null ? l10n.radioStationsAdd : l10n.radioStationsEdit),
@@ -223,7 +309,7 @@ class _RadioStationDialogState extends State<_RadioStationDialog> {
                   controller: _name,
                   autofocus: true,
                   decoration: InputDecoration(labelText: l10n.radioStationsName),
-                  validator: (v) => (v ?? "").trim().isEmpty ? l10n.radioStationsNameRequired : null,
+                  validator: name,
                 ),
                 TextFormField(
                   controller: _url,
@@ -233,7 +319,7 @@ class _RadioStationDialogState extends State<_RadioStationDialog> {
                     labelText: l10n.radioStationsStreamUrl,
                     hintText: l10n.radioStationsStreamUrlHint,
                   ),
-                  validator: (v) => RadioStationStore.isValidStreamUrl(v ?? "") ? null : l10n.radioStationsInvalidUrl,
+                  validator: streamUrl,
                 ),
                 TextFormField(
                   controller: _favicon,

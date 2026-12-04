@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/services/shortcuts/shortcut_service.dart';
 import 'package:flutter/material.dart';
@@ -22,20 +23,20 @@ class _ShortcutsScreenState extends State<ShortcutsScreen> {
     final searches = _shortcuts.recentSearches;
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Pins & searches")),
+      appBar: AppBar(title: Text(context.l10n.uiPinsSearches)),
       body: ListView(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(
-              "Pinned (${pins.length}/${ShortcutService.maxPins})",
+              context.l10n.uiPinned(pins.length, ShortcutService.maxPins),
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
           if (pins.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text("Pin an album, artist or playlist to keep it here and on your home screen."),
+              child: Text(context.l10n.uiPinAnAlbumArtistOrPlaylist),
             )
           else
             ReorderableListView(
@@ -74,22 +75,22 @@ class _ShortcutsScreenState extends State<ShortcutsScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("Recent searches", style: Theme.of(context).textTheme.titleMedium),
+                Text(context.l10n.uiRecentSearches, style: Theme.of(context).textTheme.titleMedium),
                 if (searches.isNotEmpty)
                   TextButton(
                     onPressed: () async {
                       await _shortcuts.clearSearchHistory();
                       setState(() {});
                     },
-                    child: const Text("Clear"),
+                    child: Text(context.l10n.uiClear),
                   ),
               ],
             ),
           ),
           if (searches.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text("Nothing searched yet."),
+              child: Text(context.l10n.uiNothingSearchedYet),
             )
           else
             for (final entry in searches)

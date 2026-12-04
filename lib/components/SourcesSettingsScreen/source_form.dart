@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
 import 'package:diapason/components/SourcesSettingsScreen/dlna_discovery_list.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/models/media_source.dart';
@@ -29,8 +34,19 @@ import 'package:get_it/get_it.dart';
       MediaSourceKind.radio => (icon: TablerIcons.radio, label: "Radio", hint: ""),
     };
 
+/// What the form needs from the app: an id for a new source and a way to try a connection.
+class SourceProbe {
+  const SourceProbe({required this.newId, required this.test});
+
+  final String Function(MediaSourceKind kind) newId;
+  final Future<bool> Function(MediaSourceConfig config) test;
+}
+
 class SourceForm extends StatefulWidget {
-  const SourceForm({super.key, required this.kind, required this.onSaved, this.existing, this.saveLabel});
+  const SourceForm({super.key, required this.kind, required this.onSaved, this.existing, this.saveLabel, this.probe});
+
+  /// Stands in for the app's sources when the form must not touch them (the setup assistant's test mode).
+  final SourceProbe? probe;
 
   final MediaSourceKind kind;
 
@@ -71,6 +87,9 @@ class _SourceFormState extends State<SourceForm> {
 
   bool? _reachable;
 
+  /// On the TV the local network address stays folded away until asked for.
+  late bool _showLocalAddress = widget.existing?.localAddress.isNotEmpty ?? false;
+
   bool get _isLocal => widget.kind == MediaSourceKind.local;
   bool get _isMpd => widget.kind == MediaSourceKind.mpd;
   bool get _isDlna => widget.kind == MediaSourceKind.dlna;
@@ -95,18 +114,28 @@ class _SourceFormState extends State<SourceForm> {
     super.dispose();
   }
 
-  MediaSourceConfig _buildConfig() {
+  SourceProbe get _probe {
+    final given = widget.probe;
+    if (given != null) return given;
     final service = GetIt.instance<MediaSourceService>();
+    return SourceProbe(newId: service.newSourceId, test: service.testConnection);
+  }
+
+  MediaSourceConfig _buildConfig() {
     final fallbackName = _isLocal
         ? (_localPath.split(RegExp(r"[/\\]")).lastWhere((s) => s.isNotEmpty, orElse: () => "Local"))
         : _isMpd
         ? "MPD (${_address.text.trim()})"
         : _isDlna
         ? "DLNA (${Uri.tryParse(_dlnaAddress(_address.text))?.host ?? _address.text.trim()})"
-        : (Uri.tryParse(_address.text.trim())?.host ?? sourceKindPresentation(widget.kind).label);
+        : () {
+            // Read the host once the scheme is there: "music.example" alone parses as a path.
+            final host = Uri.tryParse(_normalizeUrl(_address.text))?.host ?? "";
+            return host.isEmpty ? sourceKindPresentation(widget.kind).label : host;
+          }();
 
     return MediaSourceConfig(
-      sourceId: widget.existing?.sourceId ?? service.newSourceId(widget.kind),
+      sourceId: widget.existing?.sourceId ?? _probe.newId(widget.kind),
       kind: widget.kind,
       name: _name.text.trim().isEmpty ? fallbackName : _name.text.trim(),
       publicAddress: _isLocal
@@ -156,7 +185,7 @@ class _SourceFormState extends State<SourceForm> {
       _testing = true;
       _reachable = null;
     });
-    final ok = await GetIt.instance<MediaSourceService>().testConnection(_buildConfig());
+    final ok = await _probe.test(_buildConfig());
     if (!mounted) return;
     setState(() {
       _testing = false;
@@ -169,8 +198,164 @@ class _SourceFormState extends State<SourceForm> {
     widget.onSaved(_buildConfig());
   }
 
+  Widget _buildTv(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final presentation = sourceKindPresentation(widget.kind, context);
+    final locked = _preset?.locked ?? false;
+    final blocked = _isLocal && _localPath.isEmpty;
+    const gap = SizedBox(height: 10);
+    String? required(String? v, String message) => (v == null || v.trim().isEmpty) ? message : null;
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_isDlna) ...[
+            DlnaDiscoveryList(
+              selectedLocation: _address.text.trim(),
+              onSelected: (device) => setState(() {
+                _address.text = device.location.toString();
+                if (_name.text.trim().isEmpty) _name.text = device.friendlyName;
+                _dlnaUdn = device.udn;
+                _reachable = null;
+              }),
+            ),
+            gap,
+          ],
+          if (!_isLocal) ...[
+            TvField(
+              autofocus: true,
+              label: _isDlna ? l10n.dlnaAddressLabel : l10n.sourceFormServerAddress,
+              controller: _address,
+              hint: presentation.hint,
+              helper: _isDlna
+                  ? l10n.dlnaAddressHelper
+                  : locked
+                  ? l10n.webServerLockedHelper
+                  : null,
+              readOnly: locked,
+              keyboardType: TextInputType.url,
+              validator: (v) => required(v, l10n.sourceFormServerAddressRequired),
+            ),
+            gap,
+          ],
+          if (widget.kind == MediaSourceKind.subsonic) ...[
+            TvField(
+              label: l10n.sourceFormUsername,
+              controller: _username,
+              validator: (v) => required(v, l10n.sourceFormUsernameRequired),
+            ),
+            gap,
+            TvField(
+              label: l10n.sourceFormPassword,
+              controller: _password,
+              obscure: true,
+              helper: l10n.sourceFormPasswordHelper,
+              validator: (v) => (v == null || v.isEmpty) ? l10n.sourceFormPasswordRequired : null,
+            ),
+            gap,
+          ],
+          if (widget.kind == MediaSourceKind.plex) ...[
+            TvField(
+              label: l10n.sourceFormPlexToken,
+              controller: _token,
+              helper: "X-Plex-Token",
+              validator: (v) => required(v, l10n.sourceFormPlexTokenRequired),
+            ),
+            gap,
+          ],
+          if (_isMpd) ...[TvField(label: l10n.sourceFormPasswordOptional, controller: _password, obscure: true), gap],
+          if (_isLocal || _isMpd) ...[
+            TvRow(
+              autofocus: _isLocal,
+              icon: TablerIcons.folder,
+              title: _localPath.isNotEmpty
+                  ? _localPath
+                  : _isMpd
+                  ? l10n.sourceFormMusicDirectory
+                  : presentation.hint,
+              subtitle: _isMpd
+                  ? l10n.sourceFormMusicDirectoryHelper
+                  : blocked
+                  ? l10n.sourceFormChooseFolder
+                  : null,
+              onPressed: () => unawaited(_pickFolder()),
+            ),
+            gap,
+          ],
+          TvField(label: l10n.sourceFormName, controller: _name, helper: l10n.sourceFormNameHelper),
+          gap,
+          if (!_isLocal && !_isMpd && !_isDlna) ...[
+            TvRow(
+              icon: TablerIcons.home,
+              title: l10n.sourceFormLocalAddressOptional,
+              subtitle: l10n.sourceFormLocalAddressSubtitle,
+              trailing: _showLocalAddress ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+              onPressed: () => setState(() => _showLocalAddress = !_showLocalAddress),
+            ),
+            gap,
+            if (_showLocalAddress) ...[
+              TvField(
+                label: l10n.sourceFormLocalAddress,
+                controller: _localNetworkAddress,
+                hint: "http://192.168.1.10:4533",
+                keyboardType: TextInputType.url,
+              ),
+              gap,
+              TvRow(
+                icon: _preferLocalNetwork ? TablerIcons.square_check : TablerIcons.square,
+                title: l10n.sourceFormPreferLocal,
+                onPressed: () => setState(() => _preferLocalNetwork = !_preferLocalNetwork),
+              ),
+              gap,
+            ],
+          ],
+          if (_testing || _reachable != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: _testing
+                  ? const TvLoading()
+                  : Text(
+                      _reachable! ? l10n.sourceFormConnected : l10n.sourceFormUnreachable,
+                      textAlign: TextAlign.center,
+                      style: TvStyle.body.copyWith(
+                        color: _reachable!
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TvButton(
+                icon: TablerIcons.plug_connected,
+                label: l10n.sourceFormTest,
+                onPressed: () {
+                  if (!_testing && !blocked) unawaited(_test());
+                },
+              ),
+              const SizedBox(width: 12),
+              TvButton(
+                icon: TablerIcons.check,
+                label: widget.saveLabel ?? l10n.sourceFormSave,
+                selected: !blocked,
+                onPressed: () {
+                  if (!blocked) _save();
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (DeviceFormFactorDetector.current.isTv) return _buildTv(context);
     final presentation = sourceKindPresentation(widget.kind, context);
 
     return Form(

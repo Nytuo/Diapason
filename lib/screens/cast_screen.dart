@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/services/cast/cast_service.dart';
 import 'package:diapason/services/queue_service.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class _CastScreenState extends State<CastScreen> {
     if (track == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text("Connected. Play something to send it here.")));
+      ).showSnackBar(SnackBar(content: Text(context.l10n.uiConnectedPlaySomethingToSendIt)));
       return;
     }
 
@@ -46,9 +47,7 @@ class _CastScreenState extends State<CastScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          sent ? "Casting to ${device.friendlyName}" : "That track is a local file, so the Cast device can't reach it.",
-        ),
+        content: Text(sent ? context.l10n.uiCastingTo(device.friendlyName) : context.l10n.uiThatTrackIsALocalFile),
       ),
     );
   }
@@ -56,7 +55,7 @@ class _CastScreenState extends State<CastScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Cast")),
+      appBar: AppBar(title: Text(context.l10n.uiCast)),
       body: StreamBuilder<GoogleCastSession?>(
         stream: _cast.session,
         builder: (context, sessionSnapshot) {
@@ -67,9 +66,9 @@ class _CastScreenState extends State<CastScreen> {
                 children: [
                   const Icon(TablerIcons.cast, size: 64),
                   const SizedBox(height: 16),
-                  Text("Casting to ${sessionSnapshot.data?.device?.friendlyName ?? "a device"}"),
+                  Text(context.l10n.uiCastingTo(sessionSnapshot.data?.device?.friendlyName ?? context.l10n.uiADevice)),
                   const SizedBox(height: 24),
-                  OutlinedButton(onPressed: _cast.disconnect, child: const Text("Stop casting")),
+                  OutlinedButton(onPressed: _cast.disconnect, child: Text(context.l10n.uiStopCasting)),
                 ],
               ),
             );
@@ -80,13 +79,10 @@ class _CastScreenState extends State<CastScreen> {
             builder: (context, snapshot) {
               final devices = snapshot.data ?? const [];
               if (devices.isEmpty) {
-                return const Center(
+                return Center(
                   child: Padding(
                     padding: EdgeInsets.all(32.0),
-                    child: Text(
-                      "Looking for Cast devices…\n\nThey need to be on the same Wi-Fi.",
-                      textAlign: TextAlign.center,
-                    ),
+                    child: Text(context.l10n.uiLookingForCastDevicesTheyNeed, textAlign: TextAlign.center),
                   ),
                 );
               }

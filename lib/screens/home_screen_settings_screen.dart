@@ -1,13 +1,18 @@
 import 'package:diapason/components/Buttons/cta_medium.dart';
 import 'package:diapason/components/Buttons/simple_button.dart';
+import 'dart:async';
+
+import 'package:diapason/components/HomeScreen/home_layout_editor.dart';
 import 'package:diapason/components/HomeScreen/home_screen_content.dart';
+import 'package:diapason/services/recommendation/home_layout.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get_it/get_it.dart';
 import 'package:diapason/components/MusicScreen/item_card.dart';
 import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
-import 'package:diapason/services/feedback_helper.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:diapason/services/item_by_id_provider.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +23,7 @@ import '../components/HomeScreen/home_section_editor.dart';
 import '../components/HomeScreen/quick_action_editor.dart';
 import '../extensions/localizations.dart';
 import '../services/music_providers.dart';
+import '../services/recommendation/recommendation_prefs.dart';
 
 class HomeScreenSettingsScreen extends StatefulWidget {
   const HomeScreenSettingsScreen({super.key});
@@ -27,20 +33,27 @@ class HomeScreenSettingsScreen extends StatefulWidget {
 }
 
 class _HomeScreenSettingsScreenState extends State<HomeScreenSettingsScreen> {
+  void _reset() {
+    FinampSettingsHelper.resetHomeScreenSettings();
+    unawaited(
+      GetIt.instance<ProviderContainer>()
+          .read(homeLayoutProvider.notifier)
+          .set(HomeLayout.suggestions(DefaultSettings.homeScreenConfiguration.sections.length)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)!.homeScreenSettingsTitle),
         leading: FinampAppBarBackButton(),
-        actions: [
-          FinampSettingsHelper.makeSettingsResetButtonWithDialog(context, FinampSettingsHelper.resetHomeScreenSettings),
-        ],
+        actions: [FinampSettingsHelper.makeSettingsResetButtonWithDialog(context, _reset)],
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 150.0),
-          children: [const QuickActionsSelector(), const HomeScreenSectionsSelector()],
+          children: [const HomeLayoutSelector(), const QuickActionsSelector()],
         ),
       ),
     );
@@ -147,83 +160,38 @@ class QuickActionsSelector extends ConsumerWidget {
   }
 }
 
-class HomeScreenSectionsSelector extends ConsumerWidget {
-  const HomeScreenSectionsSelector({super.key});
+/// The home page's modules: Diapason's suggestions and the listener's sections, in one list.
+class HomeLayoutSelector extends ConsumerWidget {
+  const HomeLayoutSelector({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(finampSettingsProvider.homeScreenConfiguration).sections;
+    final rows = ref.watch(homeLayoutProvider).rows(sections);
+    void apply(List<HomeRow> next) {
+      unawaited(ref.read(homeLayoutProvider.notifier).set(HomeLayout.of(next)));
+      final ordered = HomeLayout.sectionsOf(next);
+      if (!listEquals(ordered, sections)) {
+        FinampSetters.setHomeScreenConfiguration(
+          FinampSettingsHelper.finampSettings.homeScreenConfiguration.copyWith(sections: ordered),
+        );
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 28.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(title: Text(context.l10n.sectionsMenu), subtitle: Text(context.l10n.sectionMenuSubtitle)),
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
-            itemCount: sections.length,
-            onReorderStart: (_) => FeedbackHelper.feedback(FeedbackType.light),
-            proxyDecorator: (child, _, _) => Material(type: MaterialType.transparency, child: child),
-            onReorder: (originalIndex, newIndex) {
-              if (originalIndex < newIndex) newIndex -= 1;
-              final section = sections[originalIndex];
-              final newSections = [...sections];
-              newSections.removeAt(originalIndex);
-              newSections.insert(newIndex, section);
-              final newHomeScreenConfig = FinampSettingsHelper.finampSettings.homeScreenConfiguration.copyWith(
-                sections: newSections,
-              );
-              FinampSetters.setHomeScreenConfiguration(newHomeScreenConfig);
-            },
-            itemBuilder: (context, index) {
-              final section = sections[index];
-              return Padding(
-                key: ValueKey("section-$section-$index"),
-                padding: const EdgeInsets.only(bottom: 8.0, left: 12.0, right: 12.0),
-                child: ListTile(
-                  tileColor: Color.alphaBlend(
-                    ColorScheme.of(context).primary.withValues(alpha: 0.05),
-                    ColorScheme.of(context).surface,
-                  ),
-                  title: Padding(
-                    padding: const EdgeInsets.only(left: 4.0),
-                    child: Text(section.getTitle(context.l10n)),
-                  ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
-                  visualDensity: VisualDensity(horizontal: -4, vertical: -4),
-                  contentPadding: EdgeInsets.only(left: 6.0),
-                  leading: ReorderableDragStartListener(
-                    index: index,
-                    key: ValueKey("drag-handle-section-$section-$index"),
-                    child: const Icon(Icons.drag_handle),
-                  ),
-                  subtitle: Row(
-                    mainAxisSize: MainAxisSize.max,
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      SimpleButton.small(
-                        text: context.l10n.editSection,
-                        icon: TablerIcons.edit,
-                        onPressed: () => editHomeScreenSection(context, index),
-                      ),
-                      SimpleButton.small(
-                        text: context.l10n.removeSection,
-                        icon: TablerIcons.trash,
-                        onPressed: () {
-                          FeedbackHelper.feedback(FeedbackType.warning);
-                          final newHomeScreenConfig = FinampSettingsHelper.finampSettings.homeScreenConfiguration
-                              .copyWith(sections: [...sections.sublist(0, index), ...sections.sublist(index + 1)]);
-                          FinampSetters.setHomeScreenConfiguration(newHomeScreenConfig);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          ListTile(title: Text(context.l10n.homeModulesTitle), subtitle: Text(context.l10n.homeModulesSubtitle)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: HomeLayoutEditor(
+              rows: rows,
+              onChanged: apply,
+              onEditSection: (index) => editHomeScreenSection(context, index),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 4.0, left: 16.0, right: 16.0),

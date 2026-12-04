@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/visualizer_settings_screen.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,9 @@ class SpectrumToggleButton extends ConsumerWidget {
     final color = enabled ? Theme.of(context).colorScheme.primary : null;
 
     return Tooltip(
-      message: enabled ? "Disable spectrum (long press for settings)" : "Enable spectrum (long press for settings)",
+      message: enabled
+          ? context.l10n.uiDisableSpectrumLongPressForSettings
+          : context.l10n.uiEnableSpectrumLongPressForSettings,
       child: InkResponse(
         radius: 24,
         onTap: () => FinampSetters.setVisualizerEnabled(!enabled),

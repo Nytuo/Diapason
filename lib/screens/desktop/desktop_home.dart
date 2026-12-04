@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:diapason/components/HomeScreen/smart_home.dart';
 import 'package:diapason/components/MusicScreen/item_card.dart';
 import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/components/album_image.dart';
@@ -12,9 +13,7 @@ import 'package:diapason/screens/album_screen.dart';
 import 'package:diapason/screens/desktop/desktop_kit.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/screens/genre_screen.dart';
-import 'package:diapason/screens/home_screen_settings_screen.dart';
 import 'package:diapason/screens/music_screen.dart';
-import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:diapason/services/music_providers.dart';
 import 'package:diapason/services/music_screen_provider.dart';
 import 'package:diapason/services/queue_service.dart';
@@ -41,44 +40,12 @@ final desktopGenresSection = HomeScreenSectionConfiguration(
   customSectionTitle: "Genres",
 );
 
-/// The desktop home page, after Feishin's: a featured carousel, a grid of
-/// genres, then one horizontal shelf per home section the user configured
-/// (the same sections and data as the mobile home screen).
-class DesktopHome extends ConsumerWidget {
+/// The desktop home page: the modular [SmartHome], which borrows the carousel, genre grid and shelves below.
+class DesktopHome extends StatelessWidget {
   const DesktopHome({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sections = ref.watch(finampSettingsProvider.homeScreenConfiguration).sections;
-    return ScrollConfiguration(
-      behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          DesktopMetrics.pagePadding,
-          4,
-          DesktopMetrics.pagePadding,
-          DesktopMetrics.pagePadding + 16,
-        ),
-        children: [
-          const DesktopFeaturedCarousel(),
-          const SizedBox(height: DesktopMetrics.sectionGap),
-          const DesktopGenreGrid(),
-          for (final section in sections) ...[
-            const SizedBox(height: DesktopMetrics.sectionGap),
-            DesktopShelf(key: ValueKey(section), section: section),
-          ],
-          const SizedBox(height: DesktopMetrics.sectionGap),
-          Center(
-            child: TextButton.icon(
-              icon: const Icon(TablerIcons.settings, size: 16),
-              label: Text(context.l10n.desktopStyleCustomizeHome),
-              onPressed: () => Navigator.of(context, rootNavigator: true).pushNamed(HomeScreenSettingsScreen.routeName),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SmartHome();
 }
 
 /// Loads a home section's items the way the mobile home screen does and hands
@@ -196,7 +163,8 @@ class _DesktopFeaturedCarouselState extends ConsumerState<DesktopFeaturedCarouse
               return LayoutBuilder(
                 builder: (context, constraints) {
                   const gap = DesktopMetrics.shelfGap;
-                  final count = (constraints.maxWidth / 250).floor().clamp(2, 6);
+                  // Ultrawide windows show more covers rather than stretching a few.
+                  final count = (constraints.maxWidth / 250).floor().clamp(2, 14);
                   final width = (constraints.maxWidth - gap * (count - 1)) / count;
                   return SizedBox(
                     height: DesktopFeaturedCarousel.height,
@@ -377,7 +345,7 @@ class _DesktopFeaturedCardState extends ConsumerState<DesktopFeaturedCard> {
 class DesktopGenreGrid extends StatelessWidget {
   const DesktopGenreGrid({super.key});
 
-  static const _maxGenres = 14;
+  static const _minGenres = 14;
 
   @override
   Widget build(BuildContext context) {
@@ -393,17 +361,18 @@ class DesktopGenreGrid extends StatelessWidget {
             final genres = [
               for (final i in items)
                 if (i is FinampPlayableDto) i.item,
-            ].take(_maxGenres).toList();
+            ];
             return LayoutBuilder(
               builder: (context, constraints) {
                 const gap = 10.0;
-                final columns = (constraints.maxWidth / 190).floor().clamp(2, 8);
+                final columns = (constraints.maxWidth / 190).floor().clamp(2, 16);
                 final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
                 return Wrap(
                   spacing: gap,
                   runSpacing: gap,
                   children: [
-                    for (final genre in genres)
+                    // At least two full rows on a very wide window.
+                    for (final genre in genres.take(max(_minGenres, columns * 2)))
                       SizedBox(
                         width: width,
                         child: DesktopGenreTile(genre: genre),

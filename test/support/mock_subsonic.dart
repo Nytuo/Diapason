@@ -39,6 +39,9 @@ class MockSubsonicServer {
 
   final requests = <SeenRequest>[];
 
+  /// Word timings (OpenSubsonic `cueLine`) of songs whose lyrics have them.
+  final lyricCues = <String, List<Map<String, Object?>>>{};
+
   /// Synced lyrics by song id; songs not listed here have none.
   final Map<String, List<String>> lyrics = {
     's2': ['Closing time', 'Every new beginning', 'Comes from some other', "Beginning's end"],
@@ -323,6 +326,7 @@ class MockSubsonicServer {
       case 'getLyricsBySongId':
         final lines = lyrics[p['id']];
         if (lines == null) return error(70, 'No lyrics');
+        final cues = p['enhanced'] == 'true' ? lyricCues[p['id']] : null;
         return json({
           'lyricsList': {
             'structuredLyrics': [
@@ -331,6 +335,7 @@ class MockSubsonicServer {
                 'line': [
                   for (var i = 0; i < lines.length; i++) {'start': i * 4000, 'value': lines[i]},
                 ],
+                'cueLine': ?cues,
               },
             ],
           },

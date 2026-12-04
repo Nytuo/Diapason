@@ -1,3 +1,5 @@
+import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/AlbumScreen/download_button.dart';
@@ -42,14 +44,17 @@ class YouTubeActions {
         source: _source(tracks[index], name),
       );
     } catch (e, stack) {
-      _toast(context, "Couldn't play that. ${FriendlyError.reportGlobal("Play YouTube track", e, stack)}");
+      _toast(
+        context,
+        GlobalSnackbar.requireL10n.uiCouldnTPlayThat(FriendlyError.reportGlobal("Play YouTube track", e, stack)),
+      );
     } finally {
       handler.endPendingLoad();
     }
   }
 
   static Future<void> discover(BuildContext context, BaseItemDto track) async {
-    _toast(context, "Building a discover queue from '${track.name ?? "this track"}'…");
+    _toast(context, context.l10n.uiBuildingADiscoverQueueFrom(track.name ?? context.l10n.uiThisTrack));
     try {
       final queue = await GetIt.instance<YouTubeDiscoverService>().radioFromSeed(track);
       if (queue.isEmpty) {
@@ -62,7 +67,10 @@ class YouTubeActions {
       );
       _toast(context, "Discovering ${queue.length} tracks");
     } catch (e, stack) {
-      _toast(context, "Couldn't start discover. ${FriendlyError.reportGlobal("YouTube discover", e, stack)}");
+      _toast(
+        context,
+        GlobalSnackbar.requireL10n.uiCouldnTStartDiscover(FriendlyError.reportGlobal("YouTube discover", e, stack)),
+      );
     }
   }
 
@@ -115,14 +123,18 @@ class YouTubeTrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: YouTubeThumbnail(track, width: 56.0, height: 40.0),
-      title: Text(track.name ?? "Unknown", maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(track.albumArtist ?? "Unknown", maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(track.name ?? context.l10n.uiUnknown, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(track.albumArtist ?? context.l10n.uiUnknown, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(YouTubeActions.duration(track.runTimeTicksDuration())),
           if (onDiscover != null)
-            IconButton(icon: const Icon(TablerIcons.radio), tooltip: "Start discover queue", onPressed: onDiscover),
+            IconButton(
+              icon: const Icon(TablerIcons.radio),
+              tooltip: context.l10n.uiStartDiscoverQueue,
+              onPressed: onDiscover,
+            ),
           if (YouTubeUploadButton.handles(track))
             YouTubeUploadButton(track: track)
           else
@@ -215,8 +227,8 @@ class _YouTubeSearchResultsState extends State<YouTubeSearchResults> {
   @override
   Widget build(BuildContext context) {
     if (widget.query.trim().isEmpty) {
-      return const Center(
-        child: Padding(padding: EdgeInsets.all(32), child: Text("Type to search YouTube.")),
+      return Center(
+        child: Padding(padding: EdgeInsets.all(32), child: Text(context.l10n.uiTypeToSearchYoutube)),
       );
     }
     if (_loading && _results.isEmpty) return const Center(child: CircularProgressIndicator());
@@ -229,17 +241,17 @@ class _YouTubeSearchResultsState extends State<YouTubeSearchResults> {
             children: [
               const Icon(TablerIcons.alert_triangle, size: 32),
               const SizedBox(height: 8),
-              Chip(label: Text("Problem: ${_errorSource.label}"), visualDensity: VisualDensity.compact),
+              Chip(label: Text(context.l10n.uiProblem(_errorSource.label)), visualDensity: VisualDensity.compact),
               const SizedBox(height: 8),
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              OutlinedButton(onPressed: () => _run(widget.query.trim()), child: const Text("Try again")),
+              OutlinedButton(onPressed: () => _run(widget.query.trim()), child: Text(context.l10n.uiTryAgain)),
             ],
           ),
         ),
       );
     }
-    if (_results.isEmpty && _loadedFor.isNotEmpty) return const Center(child: Text("No results."));
+    if (_results.isEmpty && _loadedFor.isNotEmpty) return Center(child: Text(context.l10n.uiNoResults));
 
     return Stack(
       children: [
@@ -290,13 +302,10 @@ class _YouTubeHomeState extends State<YouTubeHome> {
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
-              children: const [
+              children: [
                 Padding(
                   padding: EdgeInsets.all(32.0),
-                  child: Text(
-                    "Couldn't load recommendations right now.\nPull down to retry, or search above.",
-                    textAlign: TextAlign.center,
-                  ),
+                  child: Text(context.l10n.uiCouldnTLoadRecommendationsRightNow, textAlign: TextAlign.center),
                 ),
               ],
             ),
@@ -334,7 +343,7 @@ class _Shelf extends StatelessWidget {
               Expanded(child: Text(shelf.title, style: theme.textTheme.titleMedium)),
               IconButton(
                 icon: const Icon(TablerIcons.player_play),
-                tooltip: "Play all",
+                tooltip: context.l10n.uiPlayAll,
                 onPressed: () => YouTubeActions.play(context, shelf.tracks, name: shelf.title),
               ),
             ],
@@ -364,7 +373,7 @@ class _Shelf extends StatelessWidget {
                       ),
                       const SizedBox(height: 6.0),
                       Text(
-                        track.name ?? "Unknown",
+                        track.name ?? context.l10n.uiUnknown,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium,
@@ -403,8 +412,12 @@ class SearchSourceSwitcher extends StatelessWidget {
       child: SegmentedButton<SearchSource>(
         showSelectedIcon: false,
         segments: [
-          const ButtonSegment(value: SearchSource.all, icon: Icon(TablerIcons.layout_grid), label: Text("All")),
-          const ButtonSegment(value: SearchSource.library, icon: Icon(TablerIcons.books), label: Text("Filter")),
+          ButtonSegment(value: SearchSource.all, icon: Icon(TablerIcons.layout_grid), label: Text(context.l10n.uiAll)),
+          ButtonSegment(
+            value: SearchSource.library,
+            icon: Icon(TablerIcons.books),
+            label: Text(context.l10n.uiFilter2),
+          ),
           if (showYouTube)
             const ButtonSegment(
               value: SearchSource.youtube,

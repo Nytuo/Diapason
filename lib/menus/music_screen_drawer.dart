@@ -121,7 +121,7 @@ Future<void> showFinampMainMenu({required BuildContext context}) async {
                   color: Colors.transparent,
                   child: ListTile(
                     leading: const Padding(padding: EdgeInsets.only(right: 16), child: Icon(TablerIcons.bolt)),
-                    title: const Text("Smart Playlists"),
+                    title: Text(context.l10n.uiSmartPlaylists2),
                     onTap: () => Navigator.of(context).pushNamed(SmartPlaylistsScreen.routeName),
                   ),
                 ),
@@ -161,7 +161,7 @@ Future<void> showFinampMainMenu({required BuildContext context}) async {
                       color: Colors.transparent,
                       child: ListTile(
                         leading: const Padding(padding: EdgeInsets.only(right: 16), child: Icon(TablerIcons.users)),
-                        title: const Text("Switch profile"),
+                        title: Text(context.l10n.uiSwitchProfile),
                         onTap: () => Navigator.of(
                           context,
                         ).pushNamedAndRemoveUntil(TvProfilePickerScreen.routeName, (_) => false),
@@ -204,6 +204,12 @@ class MusicScreenDrawer extends ConsumerWidget {
     final downloadsService = GetIt.instance<DownloadsService>();
     final colorScheme = ColorScheme.of(context);
     final FinampSettings? settings = ref.watch(finampSettingsProvider).value;
+    // Smart playlists and radio sit with their group on the music screen; the menu only offers them when it can't.
+    bool shown(ContentType tab) =>
+        ref.watch(finampSettingsProvider.showTabs(tab)) ?? DefaultSettings.showTabs[tab] ?? false;
+    final tv = DeviceFormFactorDetector.current.isTv;
+    final listSmart = tv || !shown(ContentType.playlists);
+    final listRadio = tv || !(shown(ContentType.discover) || shown(ContentType.youtube));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -227,74 +233,64 @@ class MusicScreenDrawer extends ConsumerWidget {
                   SliverList(
                     delegate: SliverChildListDelegate.fixed([
                       Padding(
-                        padding: EdgeInsetsGeometry.only(left: 16, right: 16, top: 12, bottom: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+                        padding: const EdgeInsets.fromLTRB(20, 12, 16, 8),
+                        child: Row(
                           children: [
-                            SizedBox(height: 12),
                             FinampIcon(
-                              56,
-                              56,
+                              36,
+                              36,
                               overrideColor: ref.watch(finampSettingsProvider.isOffline)
                                   ? TextTheme.of(context).bodyMedium?.color?.withValues(alpha: 0.6)
                                   : null,
                             ),
-                            SizedBox(height: 8),
-                            Text(
-                              ref.watch(packageNameProvider).value ?? AppLocalizations.of(context)!.finamp,
-                              style: const TextStyle(fontSize: 20),
-                            ),
-                            if (settings?.isOffline ?? false)
-                              Text.rich(
-                                TextSpan(
-                                  text: AppLocalizations.of(context)!.offlineMode,
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              )
-                            else
-                              Text.rich(
-                                TextSpan(
-                                  text: context.l10n.connectedTo,
-                                  children: [
-                                    TextSpan(
-                                      text: " ${_connectedSourceNames(ref, context)}",
-                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ref.watch(packageNameProvider).value ?? AppLocalizations.of(context)!.finamp,
+                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                                  ),
+                                  Text(
+                                    (settings?.isOffline ?? false)
+                                        ? AppLocalizations.of(context)!.offlineMode
+                                        : "${context.l10n.connectedTo} ${_connectedSourceNames(ref, context)}",
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (ref.watch(isDownloadingOrSyncingPollingProvider)) ...[
+                                    SizedBox(height: 8),
+                                    Text(
+                                      context.l10n.connectionStateInfoString(
+                                        ((ref.watch(FinampUserHelper.finampCurrentUserProvider)?.isLocal ?? false)
+                                                ? switch (true) {
+                                                    _ when downloadsService.syncBuffer.isRunning =>
+                                                      ConnectionStateInfo.syncingLocal,
+                                                    _ when downloadsService.downloadTaskQueue.isRunning =>
+                                                      ConnectionStateInfo.downloadingLocal,
+                                                    _ when downloadsService.deleteBuffer.isRunning =>
+                                                      ConnectionStateInfo.deleting,
+                                                    _ => ConnectionStateInfo.connectedLocal,
+                                                  }
+                                                : switch (true) {
+                                                    _ when downloadsService.syncBuffer.isRunning =>
+                                                      ConnectionStateInfo.syncing,
+                                                    _ when downloadsService.downloadTaskQueue.isRunning =>
+                                                      ConnectionStateInfo.downloading,
+                                                    _ when downloadsService.deleteBuffer.isRunning =>
+                                                      ConnectionStateInfo.deleting,
+                                                    _ => ConnectionStateInfo.other,
+                                                  })
+                                            .name,
+                                      ),
+                                      style: TextStyle(fontStyle: FontStyle.italic),
                                     ),
                                   ],
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                ],
                               ),
-                            if (ref.watch(isDownloadingOrSyncingPollingProvider)) ...[
-                              SizedBox(height: 8),
-                              Text(
-                                context.l10n.connectionStateInfoString(
-                                  ((ref.watch(FinampUserHelper.finampCurrentUserProvider)?.isLocal ?? false)
-                                          ? switch (true) {
-                                              _ when downloadsService.syncBuffer.isRunning =>
-                                                ConnectionStateInfo.syncingLocal,
-                                              _ when downloadsService.downloadTaskQueue.isRunning =>
-                                                ConnectionStateInfo.downloadingLocal,
-                                              _ when downloadsService.deleteBuffer.isRunning =>
-                                                ConnectionStateInfo.deleting,
-                                              _ => ConnectionStateInfo.connectedLocal,
-                                            }
-                                          : switch (true) {
-                                              _ when downloadsService.syncBuffer.isRunning =>
-                                                ConnectionStateInfo.syncing,
-                                              _ when downloadsService.downloadTaskQueue.isRunning =>
-                                                ConnectionStateInfo.downloading,
-                                              _ when downloadsService.deleteBuffer.isRunning =>
-                                                ConnectionStateInfo.deleting,
-                                              _ => ConnectionStateInfo.other,
-                                            })
-                                      .name,
-                                ),
-                                style: TextStyle(fontStyle: FontStyle.italic),
-                              ),
-                            ],
+                            ),
                           ],
                         ),
                       ),
@@ -315,16 +311,18 @@ class MusicScreenDrawer extends ConsumerWidget {
                         title: Text(AppLocalizations.of(context)!.queuesScreen),
                         onTap: () => Navigator.of(context).pushNamed(QueueRestoreScreen.routeName),
                       ),
-                      ListTile(
-                        leading: const Padding(padding: EdgeInsets.only(right: 16), child: Icon(TablerIcons.bolt)),
-                        title: const Text("Smart Playlists"),
-                        onTap: () => Navigator.of(context).pushNamed(SmartPlaylistsScreen.routeName),
-                      ),
-                      ListTile(
-                        leading: const Padding(padding: EdgeInsets.only(right: 16), child: Icon(TablerIcons.radio)),
-                        title: Text(AppLocalizations.of(context)!.radioStationsTitle),
-                        onTap: () => Navigator.of(context).pushNamed(RadioScreen.routeName),
-                      ),
+                      if (listSmart)
+                        ListTile(
+                          leading: const Padding(padding: EdgeInsets.only(right: 16), child: Icon(TablerIcons.bolt)),
+                          title: Text(context.l10n.uiSmartPlaylists2),
+                          onTap: () => Navigator.of(context).pushNamed(SmartPlaylistsScreen.routeName),
+                        ),
+                      if (listRadio)
+                        ListTile(
+                          leading: const Padding(padding: EdgeInsets.only(right: 16), child: Icon(TablerIcons.radio)),
+                          title: Text(AppLocalizations.of(context)!.radioStationsTitle),
+                          onTap: () => Navigator.of(context).pushNamed(RadioScreen.routeName),
+                        ),
                       const Divider(),
                     ]),
                   ),

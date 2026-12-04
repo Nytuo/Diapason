@@ -1,3 +1,7 @@
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
 import 'package:diapason/components/Buttons/cta_medium.dart';
 import 'package:diapason/components/Buttons/simple_button.dart';
 import 'package:diapason/components/finamp_icon.dart';
@@ -119,6 +123,7 @@ class _LoginServerSelectionPageState extends ConsumerState<LoginServerSelectionP
   Widget build(BuildContext context) {
     final clientCertificate = ref.watch(finampSettingsProvider.clientCertificate);
     final isClientCertificateInstalled = clientCertificate != null;
+    if (DeviceFormFactorDetector.current.isTv) return _buildTv(context, isClientCertificateInstalled);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32.0),
@@ -289,6 +294,100 @@ class _LoginServerSelectionPageState extends ConsumerState<LoginServerSelectionP
           ],
         ),
       ),
+    );
+  }
+
+  void _onUrlChanged(String value) {
+    widget.serverState.manualServer = null;
+    widget.serverState.baseUrl = value;
+    if (formKey.currentState?.validate() ?? false) {
+      widget.serverState.onBaseUrlChanged(value);
+    }
+  }
+
+  void _importCertificate() => showClientCertificateMenu(
+    context: context,
+    onImported: () {
+      _restartDiscovery();
+      final baseUrl = widget.serverState.baseUrl;
+      if (baseUrl != null) {
+        widget.serverState.onBaseUrlChanged(baseUrl);
+      }
+    },
+  );
+
+  Widget _buildTv(BuildContext context, bool certificateInstalled) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = widget.serverState;
+    final manual = state.manualServer;
+    Widget server(PublicSystemInfoResult info, String url, {Key? key}) => Padding(
+      key: key,
+      padding: const EdgeInsets.only(top: 8),
+      child: TvRow(
+        leading: Image.asset('images/jellyfin-icon-transparent.png', width: 28, height: 28),
+        title: info.serverName ?? url,
+        subtitle: "v${info.version} · $url",
+        trailing: TablerIcons.chevron_right,
+        onPressed: () => widget.onServerSelected?.call(info, url),
+      ),
+    );
+
+    return TvFormPage(
+      title: l10n.loginFlowServerSelectionHeading,
+      children: [
+        Form(
+          key: formKey,
+          child: TvField(
+            autofocus: true,
+            label: l10n.serverUrl,
+            hint: l10n.serverUrlHint,
+            initialValue: state.baseUrl,
+            readOnly: WebServerPreset.current?.locked ?? false,
+            keyboardType: TextInputType.url,
+            onChanged: _onUrlChanged,
+            validator: (value) => (value?.isEmpty ?? false) ? l10n.emptyServerUrl : null,
+            onSaved: (value) => state.baseUrl = value,
+          ),
+        ),
+        if (manual != null) server(manual, state.baseUrl!),
+        if (state.baseUrlToTest != null && manual == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(l10n.connectingToServer, textAlign: TextAlign.center, style: TvStyle.caption),
+          ),
+        if (certificateInstalled || state.clientCertificateRequired)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: TvRow(
+              icon: TablerIcons.certificate,
+              title: certificateInstalled ? l10n.clientCertificateInstalled : l10n.importClientCertificate,
+              subtitle: certificateInstalled ? null : l10n.clientCertificateRequired,
+              onPressed: certificateInstalled ? () => showClientCertificateMenu(context: context) : _importCertificate,
+            ),
+          ),
+        if (!kIsWeb) ...[
+          const SizedBox(height: 22),
+          Text(l10n.loginFlowLocalNetworkServers, style: TvStyle.heading),
+          for (final entry in state.discoveredServers.entries)
+            server(entry.value, entry.key.toString(), key: ValueKey(entry.key)),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(l10n.loginFlowLocalNetworkServersScanningForServers, style: TvStyle.caption),
+          ),
+        ],
+        const SizedBox(height: 18),
+        Center(
+          child: TvButton(
+            icon: TablerIcons.chevron_left,
+            label: l10n.back,
+            size: 36,
+            onPressed: () {
+              state.manualServer = null;
+              popLoginStep(context);
+            },
+          ),
+        ),
+      ],
     );
   }
 

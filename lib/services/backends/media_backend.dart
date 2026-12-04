@@ -82,3 +82,8 @@ abstract class MediaBackend {
 
   Future<void> logout();
 }
+
+/// A source that can name the artists similar to an item's artist.
+abstract interface class SimilarArtistSource {
+  Future<List<String>> similarArtistNames(BaseItemDto item);
+}

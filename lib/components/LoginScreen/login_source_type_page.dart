@@ -1,3 +1,7 @@
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/SourcesSettingsScreen/source_form.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/models/media_source.dart';
@@ -5,7 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 class LoginSourceTypePage extends StatelessWidget {
-  const LoginSourceTypePage({super.key, required this.onKindSelected});
+  const LoginSourceTypePage({super.key, required this.onKindSelected, this.kinds, this.footer});
+
+  /// The kinds on offer, when not all of them.
+  final List<MediaSourceKind>? kinds;
+
+  /// Shown under the choices on the TV.
+  final Widget? footer;
 
   static const routeName = "login/source-type";
 
@@ -13,21 +23,47 @@ class LoginSourceTypePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final offered = kinds ?? MediaSourceKind.values.where((k) => k.isConfigurable && k.isAvailableHere).toList();
+    if (DeviceFormFactorDetector.current.isTv) {
+      return TvFormPage(
+        title: context.l10n.uiWhereSYourMusic,
+        subtitle: context.l10n.uiYouCanAddMoreSourcesLater,
+        children: [
+          for (final (i, kind) in offered.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TvRow(
+                autofocus: i == 0,
+                icon: sourceKindPresentation(kind, context).icon,
+                title: sourceKindPresentation(kind, context).label,
+                subtitle: _describe(kind, context),
+                trailing: TablerIcons.chevron_right,
+                onPressed: () => onKindSelected(kind),
+              ),
+            ),
+          ?footer,
+        ],
+      );
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text("Where's your music?", style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+          Text(
+            context.l10n.uiWhereSYourMusic,
+            style: Theme.of(context).textTheme.headlineMedium,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 8.0),
           Text(
-            "You can add more sources later — Diapason merges them all into one library.",
+            context.l10n.uiYouCanAddMoreSourcesLater,
             style: Theme.of(context).textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 32.0),
 
-          for (final kind in MediaSourceKind.values.where((k) => k.isConfigurable && k.isAvailableHere))
+          for (final kind in offered)
             Card(
               margin: const EdgeInsets.only(bottom: 12.0),
               child: ListTile(
@@ -44,11 +80,11 @@ class LoginSourceTypePage extends StatelessWidget {
   }
 
   static String _describe(MediaSourceKind kind, BuildContext context) => switch (kind) {
-    MediaSourceKind.jellyfin => "Connect to a Jellyfin server",
-    MediaSourceKind.subsonic => "Navidrome, Airsonic, Gonic and friends",
-    MediaSourceKind.plex => "Connect to a Plex Media Server",
-    MediaSourceKind.local => "Music already on this device",
-    MediaSourceKind.mpd => "Browse a Music Player Daemon library",
+    MediaSourceKind.jellyfin => context.l10n.uiConnectToAJellyfinServer,
+    MediaSourceKind.subsonic => context.l10n.uiNavidromeAirsonicGonicAndFriends,
+    MediaSourceKind.plex => context.l10n.uiConnectToAPlexMediaServer,
+    MediaSourceKind.local => context.l10n.uiMusicAlreadyOnThisDevice,
+    MediaSourceKind.mpd => context.l10n.uiBrowseAMusicPlayerDaemonLibrary,
     MediaSourceKind.youtube || MediaSourceKind.radio => "",
     MediaSourceKind.dlna => AppLocalizations.of(context)!.dlnaSourceDescription,
   };
@@ -63,12 +99,22 @@ class LoginSourceFormPage extends StatelessWidget {
   final void Function(MediaSourceConfig config) onSaved;
 
   String get _saveLabel => switch (kind) {
-    MediaSourceKind.local => "Add folder",
-    _ => "Connect",
+    MediaSourceKind.local => GlobalSnackbar.requireL10n.uiAddFolder,
+    _ => GlobalSnackbar.requireL10n.uiConnect,
   };
 
   @override
   Widget build(BuildContext context) {
+    if (DeviceFormFactorDetector.current.isTv) {
+      return TvFormPage(
+        title: sourceKindPresentation(kind, context).label,
+        children: [
+          _SourceKindGuidance(kind: kind),
+          const SizedBox(height: 16),
+          SourceForm(kind: kind, saveLabel: _saveLabel, onSaved: onSaved),
+        ],
+      );
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
       child: Column(
@@ -98,8 +144,7 @@ class _SourceKindGuidance extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (kind) {
       MediaSourceKind.subsonic => Text(
-        "Works with Navidrome, Airsonic, Gonic, and other Subsonic/OpenSubsonic servers. "
-        "Enter the server's address and the same username and password you'd use to log in there.",
+        context.l10n.uiWorksWithNavidromeAirsonicGonicAnd,
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium,
       ),
@@ -110,28 +155,20 @@ class _SourceKindGuidance extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("Plex needs a token instead of a password:", style: Theme.of(context).textTheme.bodyMedium),
+              Text(context.l10n.uiPlexNeedsATokenInsteadOf, style: Theme.of(context).textTheme.bodyMedium),
               const SizedBox(height: 8.0),
-              Text(
-                "1. Sign in to Plex in a browser, at app.plex.tv.\n"
-                "2. Open any item, then its ⋮ menu, then \"Get Info\".\n"
-                "3. Click \"View XML\" and copy the value after \"X-Plex-Token=\" in the "
-                "address bar.",
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(context.l10n.ui1SignInToPlexIn, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
       ),
       MediaSourceKind.local => Text(
-        "Point Diapason at a folder of music files already on this device. "
-        "No account, server or internet connection needed.",
+        context.l10n.uiPointDiapasonAtAFolderOf,
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium,
       ),
       MediaSourceKind.mpd => Text(
-        "Browse a Music Player Daemon library and play its files. "
-        "Set the server's music directory so playback can read the files locally.",
+        context.l10n.uiBrowseAMusicPlayerDaemonLibrary2,
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium,
       ),

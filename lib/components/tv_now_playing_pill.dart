@@ -98,16 +98,37 @@ class TvPlayerPresence extends StatefulWidget {
 
 class _TvPlayerPresenceState extends State<TvPlayerPresence> {
   late final ValueNotifier<int> _counter = widget.counter ?? tvPlayerScreensOpen;
+  Animation<double>? _covering;
+  bool _counted = false;
 
   @override
-  void initState() {
-    super.initState();
-    SchedulerBinding.instance.addPostFrameCallback((_) => _counter.value++);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Once another page lies fully on top (Settings over a TV screen), this one no longer speaks for the display.
+    final covering = ModalRoute.of(context)?.secondaryAnimation;
+    if (covering != _covering) {
+      _covering?.removeStatusListener(_statusChanged);
+      _covering = covering?..addStatusListener(_statusChanged);
+    }
+    _update();
   }
+
+  void _statusChanged(AnimationStatus _) => _update();
+
+  void _update() => SchedulerBinding.instance.addPostFrameCallback((_) {
+    final shown = mounted && _covering?.status != AnimationStatus.completed;
+    if (shown == _counted) return;
+    _counted = shown;
+    _counter.value += shown ? 1 : -1;
+  });
 
   @override
   void dispose() {
-    SchedulerBinding.instance.addPostFrameCallback((_) => _counter.value--);
+    _covering?.removeStatusListener(_statusChanged);
+    if (_counted) {
+      _counted = false;
+      SchedulerBinding.instance.addPostFrameCallback((_) => _counter.value--);
+    }
     super.dispose();
   }
 

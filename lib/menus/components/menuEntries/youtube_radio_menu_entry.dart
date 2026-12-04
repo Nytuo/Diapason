@@ -1,3 +1,5 @@
+import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/menus/components/menuEntries/menu_entry.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
@@ -19,15 +21,17 @@ class YouTubeRadioMenuEntry extends ConsumerWidget implements HideableMenuEntry 
   Widget build(BuildContext context, WidgetRef ref) {
     return MenuEntry(
       icon: TablerIcons.brand_youtube,
-      title: "Discover with YouTube",
+      title: context.l10n.uiDiscoverWithYoutube,
       onTap: () async {
         final messenger = ScaffoldMessenger.of(context);
         Navigator.pop(context);
-        messenger.showSnackBar(SnackBar(content: Text("Finding music like '${baseItem.name ?? "this track"}'…")));
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.l10n.uiFindingMusicLike(baseItem.name ?? context.l10n.uiThisTrack))),
+        );
         try {
           final similar = await GetIt.instance<YouTubeDiscoverService>().radioFor(baseItem);
           if (similar.isEmpty) {
-            messenger.showSnackBar(const SnackBar(content: Text("YouTube had nothing to suggest for that track.")));
+            messenger.showSnackBar(SnackBar(content: Text(GlobalSnackbar.requireL10n.uiYoutubeHadNothingToSuggestFor)));
             return;
           }
           await GetIt.instance<QueueService>().startPlayback(
@@ -44,7 +48,11 @@ class YouTubeRadioMenuEntry extends ConsumerWidget implements HideableMenuEntry 
         } catch (e, stack) {
           messenger.showSnackBar(
             SnackBar(
-              content: Text("Couldn't start discover. ${FriendlyError.reportGlobal("YouTube discover", e, stack)}"),
+              content: Text(
+                GlobalSnackbar.requireL10n.uiCouldnTStartDiscover(
+                  FriendlyError.reportGlobal("YouTube discover", e, stack),
+                ),
+              ),
             ),
           );
         }

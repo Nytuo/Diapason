@@ -12,6 +12,8 @@ import 'package:diapason/services/hifi/dsd/byte_source.dart';
 import 'package:diapason/services/hifi/dsd/dsd_container.dart';
 import 'package:diapason/services/hifi/dsd/sacd.dart';
 import 'package:diapason/services/lyrics/lrc_parser.dart';
+import 'package:diapason/services/tag_editor/audio_tags.dart';
+import 'package:diapason/services/tag_editor/tag_file.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -375,7 +377,16 @@ class LocalBackend implements MediaBackend {
       final parsed = parseLrc(await lrc.readAsString());
       if (parsed != null) return parsed;
     }
-    return null;
+    // Then the lyrics tag inside the file, which the tag editor writes.
+    if (!TagFile.supportedExtensions.contains(p.extension(path).toLowerCase())) return null;
+    try {
+      final embedded = (await TagFile.read(File(path)))[TagField.lyrics];
+      if (embedded == null || embedded.trim().isEmpty) return null;
+      return parseLrc(embedded) ?? LrcParser.plain(embedded);
+    } catch (e) {
+      Logger("LocalBackend").fine("Couldn't read the lyrics tag of '${item.name}': $e");
+      return null;
+    }
   }
 
   @visibleForTesting

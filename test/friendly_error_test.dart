@@ -117,7 +117,7 @@ void main() {
         {for (final s in ErrorSource.values) s: s.label},
         {
           ErrorSource.connection: 'Connection',
-          ErrorSource.uploader: 'Your uploader',
+          ErrorSource.sidecar: 'Your sidecar',
           ErrorSource.ytdlp: 'yt-dlp',
           ErrorSource.device: 'This device',
           ErrorSource.unknown: 'Unexpected',

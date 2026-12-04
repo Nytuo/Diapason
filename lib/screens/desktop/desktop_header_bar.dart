@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/screens/settings_screen.dart';
@@ -12,7 +13,11 @@ class DesktopHeaderBar extends StatelessWidget {
     required this.query,
     required this.onOpenSearch,
     required this.onClearSearch,
+    this.onBack,
   });
+
+  /// Goes back from the page on top; null when there is nowhere to go back to.
+  final VoidCallback? onBack;
 
   final String title;
   final String query;
@@ -27,9 +32,19 @@ class DesktopHeaderBar extends StatelessWidget {
       child: SizedBox(
         height: DesktopMetrics.headerHeight,
         child: Padding(
-          padding: const EdgeInsets.only(left: DesktopMetrics.pagePadding, right: 14, top: 6),
+          padding: EdgeInsets.only(left: onBack == null ? DesktopMetrics.pagePadding : 12, right: 14, top: 6),
           child: Row(
             children: [
+              if (onBack != null) ...[
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  iconSize: 20,
+                  color: p.textSecondary,
+                  icon: const Icon(TablerIcons.chevron_left),
+                  onPressed: onBack,
+                ),
+                const SizedBox(width: 4),
+              ],
               Expanded(
                 child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: p.title),
               ),
@@ -37,7 +52,7 @@ class DesktopHeaderBar extends StatelessWidget {
               _SearchTrigger(query: query, onOpen: onOpenSearch, onClear: onClearSearch),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: "Settings",
+                tooltip: context.l10n.uiSettings,
                 iconSize: 18,
                 color: p.textSecondary,
                 icon: const Icon(TablerIcons.settings),
@@ -66,7 +81,7 @@ class _SearchTrigger extends StatelessWidget {
     final active = query.trim().isNotEmpty;
     final mac = Theme.of(context).platform == TargetPlatform.macOS;
     return Tooltip(
-      message: "Search (${mac ? '⌘' : 'Ctrl+'}K)",
+      message: context.l10n.uiSearchK(mac ? '⌘' : 'Ctrl+'),
       child: Material(
         color: p.surface,
         shape: StadiumBorder(side: BorderSide(color: active ? p.accent : p.borderSubtle)),
@@ -83,7 +98,7 @@ class _SearchTrigger extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    active ? query : "Search or jump to…",
+                    active ? query : context.l10n.uiSearchOrJumpTo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: active ? p.textPrimary : p.textTertiary, fontSize: 13),
@@ -91,7 +106,7 @@ class _SearchTrigger extends StatelessWidget {
                 ),
                 if (active)
                   IconButton(
-                    tooltip: "Clear search",
+                    tooltip: context.l10n.uiClearSearch,
                     iconSize: 14,
                     visualDensity: VisualDensity.compact,
                     color: p.textSecondary,

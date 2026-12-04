@@ -3,7 +3,7 @@
 There is **no CI for tests on purpose** — run them here, before you push or release:
 
 ```bash
-tools/test.sh              # fast: unit + widget + the uploader contract tests (~1 min)
+tools/test.sh              # fast: unit + widget + the sidecar contract tests (~1 min)
 tools/test.sh integration  # drives the whole app on this machine against a local fake server (~3 min)
 tools/test.sh live         # needs internet: real yt-dlp, public Jellyfin demo server
 tools/test.sh all
@@ -17,7 +17,7 @@ Pass anything after the mode to `flutter test`, e.g. `tools/test.sh unit --plain
 | Layer | Where | What it proves | Needs |
 |---|---|---|---|
 | **Unit / widget** | `test/*_test.dart` | Logic and screens in isolation. | nothing |
-| **Contract** | `test/uploader_contract_test.dart` | The app's `UploaderClient` against the *real* Go uploader server, built from source and run on loopback, with a fake yt-dlp behind it. Catches the two repos drifting apart (renamed endpoint, changed error code…). | Go + the `diapason-uploader` source next to this repo (or `DIAPASON_UPLOADER_DIR`); skipped otherwise |
+| **Contract** | `test/sidecar_contract_test.dart` | The app's `SidecarClient` against the *real* Go sidecar server, built from source and run on loopback, with a fake yt-dlp behind it. Catches the two repos drifting apart (renamed endpoint, changed error code…). | Go + the `diapason-sidecar` source next to this repo (or `DIAPASON_SIDECAR_DIR`); skipped otherwise. `test/tag_editor/tag_sidecar_test.dart` does the same for the tag writer. |
 | **Integration** | `integration_test/subsonic_flow_test.dart` | The real app, launched, signing in to a Navidrome look-alike, browsing, playing (and the server seeing "Now Playing"), YouTube appearing and disappearing, the settings screens. No internet. | a desktop OS to run on |
 | **Live** | `YTDLP_INTEGRATION=1` in `test/ytdlp_test.dart`, `integration_test/test_cases.dart` | Things only the real world can tell you: yt-dlp still parses YouTube, the installer's downloads still verify, the demo server still logs in. | internet |
 
@@ -27,7 +27,7 @@ Everything outside the code under test is replaced by something deterministic th
 
 - **`fake_ytdlp.dart`** — a shell script that behaves like yt-dlp: JSON for searches, URLs for `--print`, files for downloads, and failure modes (`bot`, `unavailable`, `network`, `slow`, `garbage`) steered with `setMode`. It records every call, so tests can assert the exact command line. POSIX only.
 - **`mock_subsonic.dart`** — an in-memory Subsonic/Navidrome: checks the salted-token login like the real thing, serves a small library and audio, records every request (so tests can check what the app reported, e.g. scrobbles). Works as an `http.Client` for unit tests or as a real loopback HTTP server.
-- **`uploader_process.dart`** — builds and starts the real uploader.
+- **`sidecar_process.dart`** — builds and starts the real sidecar.
 - **`stub_youtube.dart`** — a `YouTubeService` whose answers the test decides.
 - **`test_env.dart`** — a throwaway directory, fake `path_provider`, and the app's Hive boxes opened in it, so anything that reads settings works.
 
@@ -44,7 +44,7 @@ Everything outside the code under test is replaced by something deterministic th
 - *"HiveError: Box not found"* — the code reads settings; call `TestEnv.create()` then `openHive()` in `setUp`.
 - *Everything returns HTTP 400 in a test* — Flutter's test binding fakes HTTP. `TestEnv.create()` switches the real client back on for local servers.
 - *Timers don't fire in a widget test* — a timer created during a frame only fires on the **next** `pump(Duration)`.
-- *The contract tests are skipped* — the message says whether Go or the uploader source is missing.
+- *The contract tests are skipped* — the message says whether Go or the sidecar source is missing.
 
 ## Coverage
 
@@ -58,11 +58,11 @@ Each file in `integration_test/` is independent: it launches the app, signs in t
 can be run alone.
 
 ```bash
-tools/test.sh it sources            # one whole file (sources, uploader, features, play_queue, ...)
+tools/test.sh it sources            # one whole file (sources, sidecar, features, play_queue, ...)
 tools/test.sh it "the play queue"   # one group or test, found by name in whichever file holds it
 tools/test.sh integration           # every file, one after the other
 tools/test.sh shards -n 3           # every file in parallel, one project copy per shard
-tools/test.sh shards sources uploader
+tools/test.sh shards sources sidecar
 tools/test.sh explore               # press-everything-at-random tests (opt in, can leave the app broken)
 ```
 

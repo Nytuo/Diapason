@@ -5,23 +5,89 @@ import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:diapason/models/finamp_models.dart';
+import 'package:diapason/models/jellyfin_models.dart';
+import 'package:diapason/models/media_source.dart';
 import 'package:diapason/services/automix/audio_analysis_decoder.dart';
 import 'package:diapason/services/automix/track_analysis_service.dart';
+import 'package:diapason/services/backends/aggregate_backend.dart';
+import 'package:diapason/services/backends/backend_registry.dart';
+import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:diapason/services/music_player_background_task.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
+import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+/// Gets a temporary local copy of [item] to analyse, or null when it shouldn't or can't be fetched.
+typedef WaveformFetcher = Future<File?> Function(MediaItem item);
+
+const _fetchLimitBytes = 120 * 1024 * 1024;
+
+/// The default [WaveformFetcher]: asks the item's source for the track, as a 64 kbps MP3 where it can transcode.
+Future<File?> fetchWaveformCopy(MediaItem item) async {
+  final json = item.extras?["itemJson"];
+  if (json is! Map || !GetIt.instance.isRegistered<BackendRegistry>()) return null;
+  if (FinampSettingsHelper.finampSettings.isOffline) return null;
+  final track = BaseItemDto.fromJson(json.cast<String, dynamic>());
+  if (track.isLive ?? false) return null;
+  final backend = GetIt.instance<BackendRegistry>().forItem(track);
+  // YouTube would have to be resolved through yt-dlp a second time.
+  if (backend == null || backend.config.kind == MediaSourceKind.youtube) return null;
+
+  final source = await GetIt.instance<AggregateBackend>().resolveDownload(
+    track,
+    transcodingProfile: backend.capabilities.transcoding
+        ? DownloadProfile(transcodeCodec: FinampTranscodingCodec.mp3, bitrate: 64000)
+        : null,
+  );
+  if (source.uri.scheme == "file") return null;
+
+  final client = http.Client();
+  // The extension helps the platform decoders recognise the file.
+  final extension = backend.capabilities.transcoding ? "mp3" : (track.container?.split(",").first ?? "audio");
+  final file = File(
+    p.join(
+      (await getTemporaryDirectory()).path,
+      "diapason-waveform-${DateTime.now().microsecondsSinceEpoch}.$extension",
+    ),
+  );
+  var complete = false;
+  try {
+    final request = http.Request("GET", source.uri)..headers.addAll(source.headers);
+    final response = await client.send(request).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) return null;
+    final sink = file.openWrite();
+    var received = 0;
+    try {
+      await for (final chunk in response.stream.timeout(const Duration(seconds: 20))) {
+        received += chunk.length;
+        if (received > _fetchLimitBytes) return null;
+        sink.add(chunk);
+      }
+    } finally {
+      await sink.close();
+    }
+    complete = received > 0;
+    return complete ? file : null;
+  } finally {
+    client.close();
+    if (!complete && file.existsSync()) file.deleteSync();
+  }
+}
+
 /// The loudness outline of a track, [binCount] values in 0..1, for the waveform seek bar.
 ///
-/// Peaks are computed from a local copy of the track only (a download, or a stream the cache holds in full): decoding
-/// a remote stream would fetch the whole track a second time. Results are kept in memory and on disk (one byte per bin),
-/// so a track is decoded once.
+/// Peaks come from a local copy of the track when there is one (a download, or a stream the cache holds in full).
+/// A track being streamed gets its waveform right away from a second, small copy: a low bitrate transcode where the
+/// source offers one, fetched to a temporary file and deleted once decoded. Results are kept in memory and on disk
+/// (one byte per bin), so a track is only ever decoded once.
 class WaveformService {
-  WaveformService({AudioAnalysisDecoder? decoder}) : _decoder = decoder ?? AudioAnalysisDecoder();
+  WaveformService({AudioAnalysisDecoder? decoder, WaveformFetcher? fetcher})
+    : _decoder = decoder ?? AudioAnalysisDecoder(),
+      _fetcher = fetcher ?? fetchWaveformCopy;
 
   static WaveformService get instance {
     if (!GetIt.instance.isRegistered<WaveformService>()) {
@@ -33,6 +99,9 @@ class WaveformService {
   static final _log = Logger("WaveformService");
 
   static const binCount = 600;
+
+  /// Longer tracks (DJ sets, audiobooks) aren't fetched twice; they get a waveform once the stream is cached.
+  static const maxFetchedDuration = Duration(minutes: 30);
   static const _version = 1;
   static const _memoryEntries = 32;
 
@@ -42,6 +111,10 @@ class WaveformService {
   static const _minRate = 1500;
 
   final AudioAnalysisDecoder _decoder;
+  final WaveformFetcher _fetcher;
+
+  /// Tracks whose extra copy was already asked for, so retries don't download it again.
+  final _fetched = <String>{};
   final _memory = <String, Float32List>{};
   final _inFlight = <String, Future<Float32List?>>{};
 
@@ -72,7 +145,7 @@ class WaveformService {
     return _memory[_key(id, duration)];
   }
 
-  /// The peaks of [item], or null while they can't be computed (no local file yet, unsupported platform, failure).
+  /// The peaks of [item], or null while they can't be computed (unsupported platform, offline, failure).
   ///
   /// With [retry], an earlier failure is forgotten first: a stream's cache file can fail to decode while it is still
   /// being written, and must not stay blacklisted for the rest of the session.
@@ -88,11 +161,32 @@ class WaveformService {
 
     final fromDisk = await _readDisk(key);
     if (fromDisk != null) return _remember(key, fromDisk);
-    if (_failed.contains(key)) return null;
 
+    return _inFlight[key] ??= _obtain(item, id, key, duration).whenComplete(() {
+      _inFlight.remove(key);
+    });
+  }
+
+  Future<Float32List?> _obtain(MediaItem item, String id, String key, Duration duration) async {
     final path = await _localFileFor(item, id);
-    if (path == null) return null;
-    return _inFlight[key] ??= _compute(key, path, duration).whenComplete(() => _inFlight.remove(key));
+    if (path != null) {
+      if (_failed.contains(key)) return null;
+      return _compute(key, path, duration);
+    }
+    if (duration > maxFetchedDuration || !_fetched.add(key)) return null;
+    File? copy;
+    try {
+      copy = await _fetcher(item);
+      if (copy == null) return null;
+      return await _compute(key, copy.path, duration);
+    } catch (e) {
+      _log.fine("Could not fetch a copy of $key to draw its waveform: $e");
+      return null;
+    } finally {
+      try {
+        if (copy != null && copy.existsSync()) copy.deleteSync();
+      } catch (_) {}
+    }
   }
 
   /// A local file holding [item]: its download, or the player's cache file once the stream is cached in full.
@@ -126,6 +220,7 @@ class WaveformService {
         return null;
       }
       final peaks = await Isolate.run(() => computePeaks(samples, binCount));
+      _failed.remove(key);
       _log.fine("Waveform for $key in ${watch.elapsedMilliseconds}ms (${samples.length} samples at $rate Hz)");
       unawaited(_writeDisk(key, peaks));
       return _remember(key, peaks);

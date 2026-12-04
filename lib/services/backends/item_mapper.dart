@@ -16,8 +16,11 @@ class ItemMapper {
   List<NameIdPair>? _artistPair(String? name, String? artistNativeId) =>
       (name == null || artistNativeId == null) ? null : [NameIdPair(name: name, id: id(artistNativeId))];
 
-  UserItemDataDto _userData(bool isFavorite) =>
-      UserItemDataDto(isFavorite: isFavorite, playbackPositionTicks: 0, playCount: 0, played: false);
+  UserItemDataDto _userData(bool isFavorite, [int playCount = 0]) =>
+      UserItemDataDto(isFavorite: isFavorite, playbackPositionTicks: 0, playCount: playCount, played: playCount > 0);
+
+  List<NameLongIdPair>? _genrePairs(List<String> genres) =>
+      genres.isEmpty ? null : [for (final g in genres) NameLongIdPair(name: g, id: id(g))];
 
   List<MediaSourceInfo>? _mediaSources({
     required String nativeId,
@@ -97,6 +100,8 @@ class ItemMapper {
     int? sampleRate,
     int? bitDepth,
     int? channels,
+    List<String> genres = const [],
+    int playCount = 0,
   }) => BaseItemDto(
     id: id(nativeId),
     name: name,
@@ -126,7 +131,9 @@ class ItemMapper {
       duration: duration,
     ),
     imageTags: _imageTag(hasImage, nativeId),
-    userData: _userData(isFavorite),
+    genres: genres.isEmpty ? null : genres,
+    genreItems: _genrePairs(genres),
+    userData: _userData(isFavorite, playCount),
   );
 
   BaseItemDto album({
@@ -139,6 +146,8 @@ class ItemMapper {
     Duration? duration,
     bool hasImage = false,
     bool isFavorite = false,
+    List<String> genres = const [],
+    int playCount = 0,
   }) => BaseItemDto(
     id: id(nativeId),
     name: name,
@@ -152,7 +161,9 @@ class ItemMapper {
     childCount: trackCount,
     runTimeTicks: ticks(duration),
     imageTags: _imageTag(hasImage, nativeId),
-    userData: _userData(isFavorite),
+    genres: genres.isEmpty ? null : genres,
+    genreItems: _genrePairs(genres),
+    userData: _userData(isFavorite, playCount),
   );
 
   BaseItemDto artist({

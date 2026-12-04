@@ -1,3 +1,5 @@
+import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:diapason/components/MusicScreen/search_all_results.dart';
 import 'package:diapason/components/MusicScreen/youtube_results.dart';
@@ -25,11 +27,11 @@ class DesktopSearchResults extends ConsumerStatefulWidget {
 }
 
 class _DesktopSearchResultsState extends ConsumerState<DesktopSearchResults> {
-  static const _tabs = [
-    (ContentType.albums, "Albums", TablerIcons.disc),
-    (ContentType.performingArtists, "Artists", TablerIcons.users),
-    (ContentType.tracks, "Songs", TablerIcons.music),
-    (ContentType.playlists, "Playlists", TablerIcons.playlist),
+  static final _tabs = [
+    (ContentType.albums, GlobalSnackbar.requireL10n.uiAlbums2, TablerIcons.disc),
+    (ContentType.performingArtists, GlobalSnackbar.requireL10n.uiArtists, TablerIcons.users),
+    (ContentType.tracks, GlobalSnackbar.requireL10n.uiSongs, TablerIcons.music),
+    (ContentType.playlists, GlobalSnackbar.requireL10n.uiPlaylists, TablerIcons.playlist),
   ];
 
   final Map<ContentType, SortAndFilterController> _controllers = {};
@@ -61,7 +63,7 @@ class _DesktopSearchResultsState extends ConsumerState<DesktopSearchResults> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
-            'Results for "${widget.query}"',
+            context.l10n.uiResultsFor(widget.query),
             style: TextStyle(color: p.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
           ),
         ),
@@ -69,7 +71,7 @@ class _DesktopSearchResultsState extends ConsumerState<DesktopSearchResults> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              _segment(p, ContentType.mixed, "All", TablerIcons.layout_grid),
+              _segment(p, ContentType.mixed, context.l10n.uiAll, TablerIcons.layout_grid),
               for (final tab in _tabs) _segment(p, tab.$1, tab.$2, tab.$3),
               if (ref.watch(youTubeAvailableProvider)) ...[
                 const SizedBox(width: 8),

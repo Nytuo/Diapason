@@ -1,5 +1,5 @@
-import 'package:diapason/components/tv_now_playing_pill.dart';
 import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/utils/tv_zoom.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -36,10 +36,11 @@ class _TvFocusRingState extends State<TvFocusRing> {
     Rect? rect = _rect.value;
     try {
       final focusContext = FocusManager.instance.primaryFocus?.context;
-      final target = focusContext != null && focusContext.mounted ? focusContext.findRenderObject() : null;
+      final mountedContext = focusContext != null && focusContext.mounted ? focusContext : null;
+      final target = mountedContext?.findRenderObject();
       final self = _key.currentContext?.findRenderObject();
       rect = null;
-      if (tvOwnChromeScreens.value == 0 &&
+      if (mountedContext?.getInheritedWidgetOfExactType<TvScope>() == null &&
           target is RenderBox &&
           target.attached &&
           target.hasSize &&

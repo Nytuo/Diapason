@@ -1,6 +1,9 @@
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'dart:async';
 
+import 'package:diapason/screens/tv/ui/tv_radio.dart';
+import 'package:diapason/utils/device_form_factor.dart';
+
 import 'package:diapason/components/Radio/radio_station_tile.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/models/jellyfin_models.dart';
@@ -27,6 +30,7 @@ class RadioScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DeviceFormFactorDetector.current.isTv) return const TvRadioScreen();
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(

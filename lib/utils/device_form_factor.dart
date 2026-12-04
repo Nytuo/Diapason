@@ -3,6 +3,7 @@ import 'package:diapason/utils/platform.dart';
 import 'package:diapason/services/tvos/appletv_audio_channel.dart';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 
 enum DeviceFormFactor {
@@ -26,6 +27,10 @@ class DeviceFormFactorDetector {
   static DeviceFormFactor _current = DeviceFormFactor.handheld;
 
   static DeviceFormFactor get current => _current;
+
+  /// Lets a test act as another kind of device.
+  @visibleForTesting
+  static set current(DeviceFormFactor value) => _current = value;
 
   static Future<DeviceFormFactor> detect() async {
     // Apple TV runs the iOS embedder, so Platform says iOS: ask the tvOS probe instead.

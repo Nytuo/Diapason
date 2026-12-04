@@ -18,7 +18,7 @@ class YtDlpConfig {
   factory YtDlpConfig.fromJson(Map<String, dynamic> json) {
     final c = YtDlpConfig();
     c.autoUpdate = json["autoUpdate"] as bool? ?? c.autoUpdate;
-    c.preferUploader = json["preferUploader"] as bool? ?? c.preferUploader;
+    c.preferSidecar = json["preferUploader"] as bool? ?? c.preferSidecar;
     c.customBinaryPath = json["customBinaryPath"] as String? ?? "";
     c.jsRuntime = json["jsRuntime"] as String? ?? c.jsRuntime;
     c.audio = YtAudioPreference.values.firstWhere((e) => e.name == json["audio"], orElse: () => YtAudioPreference.m4a);
@@ -50,7 +50,7 @@ class YtDlpConfig {
 
   bool autoUpdate = true;
 
-  bool preferUploader = false;
+  bool preferSidecar = false;
 
   String customBinaryPath = "";
 
@@ -82,7 +82,7 @@ class YtDlpConfig {
 
   Map<String, dynamic> toJson() => {
     "autoUpdate": autoUpdate,
-    "preferUploader": preferUploader,
+    "preferUploader": preferSidecar,
     "customBinaryPath": customBinaryPath,
     "jsRuntime": jsRuntime,
     "audio": audio.name,

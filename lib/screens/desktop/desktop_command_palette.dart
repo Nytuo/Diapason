@@ -1,12 +1,32 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/album_image.dart';
+import 'package:diapason/components/global_snackbar.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/models/library_shortcut.dart';
 import 'package:diapason/models/music_models.dart';
 import 'package:diapason/screens/desktop/desktop_nav.dart';
+import 'package:diapason/screens/connect_screen.dart';
+import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
+import 'package:diapason/screens/downloads_screen.dart';
+import 'package:diapason/screens/equalizer_settings_screen.dart';
+import 'package:diapason/screens/genre_screen.dart';
+import 'package:diapason/screens/home_screen_settings_screen.dart';
+import 'package:diapason/screens/layout_settings_screen.dart';
+import 'package:diapason/screens/logs_screen.dart';
+import 'package:diapason/screens/playback_history_screen.dart';
+import 'package:diapason/screens/settings_screen.dart';
+import 'package:diapason/screens/sources_settings_screen.dart';
+import 'package:diapason/screens/visualizer_settings_screen.dart';
+import 'package:diapason/services/audio_service_helper.dart';
+import 'package:diapason/services/backends/aggregate_backend.dart';
+import 'package:diapason/services/favorite_provider.dart';
+import 'package:diapason/services/music_player_background_task.dart';
+import 'package:diapason/services/recommendation/home_feed.dart';
+import 'package:diapason/services/search/search_ranking.dart';
 import 'package:diapason/services/queue_service.dart';
 import 'package:diapason/services/shortcuts/shortcut_service.dart';
 import 'package:diapason/components/MusicScreen/sort_and_filter_row.dart';
@@ -34,8 +54,8 @@ class DesktopPaletteActions {
   final ValueChanged<String> onSearchAll;
 }
 
-/// Spotlight-style command palette: type to filter commands and library items,
-/// ↑/↓ to move, Enter to run, Shift+Enter for the full results page, Esc to close.
+/// Spotlight-style command palette: suggestions while empty; type to search the library and run commands (">" for
+/// commands only). ↑/↓ moves, Enter runs, Tab changes the filter, Shift+Enter opens the full results, Esc closes.
 Future<void> showDesktopCommandPalette(
   BuildContext context, {
   required DesktopPaletteActions actions,
@@ -51,7 +71,7 @@ Future<void> showDesktopCommandPalette(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: "Close search",
+    barrierLabel: context.l10n.uiCloseSearch,
     barrierColor: Colors.black.withValues(alpha: 0.45),
     transitionDuration: const Duration(milliseconds: 120),
     transitionBuilder: (context, animation, _, child) => FadeTransition(
@@ -77,9 +97,9 @@ class _Entry {
     this.subtitle,
     this.icon,
     this.item,
-    this.hint = "Open",
+    String? hint,
     this.keepOpen = false,
-  });
+  }) : hint = hint ?? GlobalSnackbar.requireL10n.uiOpen;
 
   final String section;
   final String title;
@@ -89,7 +109,89 @@ class _Entry {
   final String hint;
   final bool keepOpen;
   final void Function() run;
+
+  _Entry under(String section) => _Entry(
+    section: section,
+    title: title,
+    run: run,
+    subtitle: subtitle,
+    icon: icon,
+    item: item,
+    hint: hint,
+    keepOpen: keepOpen,
+  );
 }
+
+List<(ContentType, String, String, IconData)> get _sections => [
+  (ContentType.tracks, GlobalSnackbar.requireL10n.uiSongs, GlobalSnackbar.requireL10n.uiPlay, TablerIcons.music),
+  (ContentType.albums, GlobalSnackbar.requireL10n.uiAlbums2, GlobalSnackbar.requireL10n.uiOpen, TablerIcons.disc),
+  (
+    ContentType.performingArtists,
+    GlobalSnackbar.requireL10n.uiArtists,
+    GlobalSnackbar.requireL10n.uiOpen,
+    TablerIcons.users,
+  ),
+  (
+    ContentType.playlists,
+    GlobalSnackbar.requireL10n.uiPlaylists,
+    GlobalSnackbar.requireL10n.uiOpen,
+    TablerIcons.playlist,
+  ),
+  (ContentType.genres, GlobalSnackbar.requireL10n.uiGenres, GlobalSnackbar.requireL10n.uiOpen, TablerIcons.tags),
+];
+
+const _filterPrefixes = {
+  ContentType.tracks: "song",
+  ContentType.albums: "album",
+  ContentType.performingArtists: "artist",
+  ContentType.playlists: "playlist",
+  ContentType.genres: "genre",
+};
+
+QueueItemSource get _paletteSource => QueueItemSource.rawId(
+  type: QueueItemSourceType.allTracks,
+  name: const QueueItemSourceName(type: QueueItemSourceNameType.shuffleAll),
+  id: "shuffleAll",
+);
+
+String _extraText(BaseItemDto item) => [...?item.artists, item.albumArtist, item.album].whereType<String>().join(" ");
+
+/// Library items of one type matching a query, best first. When the server finds nothing it is asked again more
+/// loosely, and its answers are ranked here, which forgives typos and words in the wrong order.
+final _paletteSearchProvider = FutureProvider.autoDispose.family<List<(BaseItemDto, double)>, (ContentType, String)>((
+  ref,
+  key,
+) async {
+  final (type, query) = key;
+  Future<List<BaseItemDto>> ask(String term) async {
+    final request = MusicScreenPlayable(
+      tab: type,
+      library: currentLibraryPlaceholder,
+      source: _paletteSource,
+      sortConfig: ResolvedSortConfig.defaultSort.copyWithSearch(term),
+    );
+    final items = await ref.watch(loadHomeSectionItemsProvider(request: request, startIndex: 0, limit: 30).future);
+    return items ?? const [];
+  }
+
+  List<(BaseItemDto, double)> rank(Iterable<BaseItemDto> items, {double unmatched = 0}) {
+    final seen = <BaseItemId>{};
+    return [
+        for (final item in items)
+          if (seen.add(item.id)) (item, matchScore(query, item.name ?? "", _extraText(item))),
+      ].map((e) => e.$2 > 0 ? e : (e.$1, unmatched)).where((e) => e.$2 > 0).toList()
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+  }
+
+  // The server may match on fields not compared here (composer, year): keep those, last.
+  final direct = rank(await ask(query), unmatched: 1);
+  if (direct.isNotEmpty) return direct;
+  final loose = <BaseItemDto>[];
+  for (final term in relaxedQueries(query)) {
+    loose.addAll(await ask(term));
+  }
+  return rank(loose);
+});
 
 class _CommandPalette extends ConsumerStatefulWidget {
   const _CommandPalette({required this.actions, required this.initialQuery, required this.result});
@@ -108,28 +210,17 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
   final _focus = FocusNode();
   final _rowKeys = <int, GlobalKey>{};
   Timer? _debounce;
+  late String _debounced = widget.initialQuery.trim();
+  int _selected = 0;
+
+  /// Results of the previous keystroke stay up while the next ones load.
+  final _lastResults = <ContentType, List<(BaseItemDto, double)>>{};
+
   @override
   void initState() {
     super.initState();
     widget.result.value = widget.initialQuery;
   }
-
-  late String _debounced = widget.initialQuery.trim();
-  int _selected = 0;
-
-  static const _limit = 4;
-  static const _sections = [
-    (ContentType.tracks, "Songs", "Play"),
-    (ContentType.albums, "Albums", "Open"),
-    (ContentType.performingArtists, "Artists", "Open"),
-    (ContentType.playlists, "Playlists", "Open"),
-  ];
-
-  QueueItemSource get _source => QueueItemSource.rawId(
-    type: QueueItemSourceType.allTracks,
-    name: const QueueItemSourceName(type: QueueItemSourceNameType.shuffleAll),
-    id: "shuffleAll",
-  );
 
   @override
   void dispose() {
@@ -142,19 +233,17 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
   void _onChanged(String value) {
     widget.result.value = value.trim();
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 150), () {
-      if (mounted) {
-        setState(() {
-          _debounced = value.trim();
-          _selected = 0;
-        });
-      }
+    void apply() => setState(() {
+      _debounced = value.trim();
+      _selected = 0;
     });
     // Empty field: show the idle state straight away, no waiting.
     if (value.trim().isEmpty) {
-      setState(() {
-        _debounced = "";
-        _selected = 0;
+      _lastResults.clear();
+      apply();
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 160), () {
+        if (mounted) apply();
       });
     }
   }
@@ -167,8 +256,6 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
     action();
   }
 
-  static (ContentType?, String) _parse(String raw) => parseSearchQuery(raw);
-
   void _setText(String text) {
     _controller.value = TextEditingValue(
       text: text,
@@ -178,126 +265,287 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
     _focus.requestFocus();
   }
 
-  List<_Entry> _buildEntries() {
+  void _setFilter(ContentType? type) {
+    final term = parseSearchQuery(_controller.text).$2;
+    _setText(type == null ? term : "${_filterPrefixes[type]}: $term");
+  }
+
+  void _cycleFilter(int step) {
+    final filters = [null, ..._filterPrefixes.keys];
+    final index = filters.indexOf(parseSearchQuery(_controller.text).$1);
+    _setFilter(filters[(index + step) % filters.length]);
+  }
+
+  /// Things the palette can do, with extra words they can be found by.
+  List<(_Entry, String)> _commands() {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final player = GetIt.instance.isRegistered<MusicPlayerBackgroundTask>()
+        ? GetIt.instance<MusicPlayerBackgroundTask>()
+        : null;
+    final playing = player?.mediaItem.valueOrNull;
+    final json = playing?.extras?["itemJson"];
+    final track = json is Map ? BaseItemDto.fromJson(json.cast<String, dynamic>()) : null;
+
+    (_Entry, String) command(String title, IconData icon, String words, Future<void> Function() run) => (
+      _Entry(
+        section: context.l10n.uiCommands,
+        title: title,
+        icon: icon,
+        hint: context.l10n.uiRun,
+        run: () => _closeThen(() => unawaited(run().catchError((Object e) => GlobalSnackbar.error(e)))),
+      ),
+      words,
+    );
+    (_Entry, String) page(String title, IconData icon, String words, String route) =>
+        command(title, icon, words, () async => unawaited(DesktopRouter.host?.pushNamed<void>(route)));
+    (_Entry, String) goTo(DesktopNav nav) => (
+      _Entry(
+        section: context.l10n.uiGoTo,
+        title: nav.label,
+        icon: nav.icon,
+        hint: context.l10n.uiGo,
+        run: () => _closeThen(() => widget.actions.onGo(nav)),
+      ),
+      nav.group?.label ?? "page",
+    );
+    Future<void> open(BaseItemId id, {required bool isArtist}) async {
+      final item = await GetIt.instance<AggregateBackend>().getItemById(id);
+      if (item != null) DesktopRouter.host?.openDetail(item, isArtist: isArtist);
+    }
+
+    return [
+      if (player != null && playing != null) ...[
+        command(context.l10n.uiPlayPause, TablerIcons.player_play, "resume stop", player.togglePlayback),
+        command(context.l10n.uiNextTrack, TablerIcons.player_skip_forward, "skip", player.skipToNext),
+        command(context.l10n.uiPreviousTrack, TablerIcons.player_skip_back, "back", player.skipToPrevious),
+      ],
+      if (track != null) ...[
+        command(
+          context.l10n.uiRadioFromThisSong,
+          TablerIcons.radio,
+          "similar instant mix current ${track.name}",
+          () => GetIt.instance<AudioServiceHelper>().startInstantMixForItem(track),
+        ),
+        command(
+          context.l10n.uiFavoriteThisSong,
+          TablerIcons.heart,
+          "like love current unfavorite",
+          () async => container.read(isFavoriteProvider(track).notifier).toggleFavorite(),
+        ),
+        if (track.albumId != null)
+          command(
+            context.l10n.uiGoToCurrentAlbum,
+            TablerIcons.disc,
+            "playing",
+            () => open(track.albumId!, isArtist: false),
+          ),
+        if (track.artistItems?.isNotEmpty ?? false)
+          command(
+            context.l10n.uiGoToCurrentArtist,
+            TablerIcons.user,
+            "playing",
+            () => open(track.artistItems!.first.id, isArtist: true),
+          ),
+      ],
+      command(
+        context.l10n.uiShuffleEverything,
+        TablerIcons.arrows_shuffle,
+        "random all library",
+        () => GetIt.instance<AudioServiceHelper>().shuffleAll(onlyShowFavorites: false),
+      ),
+      command(
+        context.l10n.uiShuffleFavorites,
+        TablerIcons.heart,
+        "random liked loved",
+        () => GetIt.instance<AudioServiceHelper>().shuffleAll(onlyShowFavorites: true),
+      ),
+      command(
+        context.l10n.uiSurpriseMe,
+        TablerIcons.sparkles,
+        "radio random discover",
+        () => GetIt.instance<AudioServiceHelper>().startSurpriseMeMix(),
+      ),
+      for (final nav in DesktopNav.values) goTo(nav),
+      page(context.l10n.uiSettings, TablerIcons.settings, "preferences options", SettingsScreen.routeName),
+      page(
+        context.l10n.uiSources,
+        TablerIcons.server,
+        "server navidrome jellyfin account",
+        SourcesSettingsScreen.routeName,
+      ),
+      page(context.l10n.uiHomePageSettings, TablerIcons.home, "customize sections", HomeScreenSettingsScreen.routeName),
+      page(
+        context.l10n.uiLayoutAndTheme,
+        TablerIcons.palette,
+        "dark light colour appearance",
+        LayoutSettingsScreen.routeName,
+      ),
+      page(
+        context.l10n.uiEqualizer,
+        TablerIcons.adjustments,
+        "eq bass treble audio",
+        EqualizerSettingsScreen.routeName,
+      ),
+      page(
+        context.l10n.uiVisualizer,
+        TablerIcons.wave_sine,
+        "spectrum animation shader",
+        VisualizerSettingsScreen.routeName,
+      ),
+      page(context.l10n.uiDownloads, TablerIcons.download, "offline", DownloadsScreen.routeName),
+      page(context.l10n.uiPlaybackHistory, TablerIcons.history, "recent listened", PlaybackHistoryScreen.routeName),
+      page(context.l10n.uiDiapasonConnect, TablerIcons.wifi, "remote devices", ConnectScreen.routeName),
+      page(context.l10n.uiLogs, TablerIcons.file_text, "debug bug", LogsScreen.routeName),
+    ];
+  }
+
+  _Entry _itemEntry(ContentType type, BaseItemDto item, String section, String hint) {
     final a = widget.actions;
-    final (typeFilter, q) = _parse(_debounced);
+    return _Entry(
+      section: section,
+      title: item.name ?? context.l10n.uiUnknown,
+      subtitle: _subtitle(type, item),
+      item: item,
+      hint: hint,
+      run: () => _closeThen(() {
+        switch (type) {
+          case ContentType.tracks:
+            unawaited(
+              GetIt.instance<QueueService>().startPlayback(
+                items: [item],
+                source: QueueItemSource.fromBaseItem(item),
+                order: FinampPlaybackOrder.linear,
+              ),
+            );
+          case ContentType.albums:
+            a.onOpenAlbum(item);
+          case ContentType.playlists:
+            a.onOpenPlaylist(item);
+          case ContentType.genres:
+            unawaited(DesktopRouter.host?.pushNamed<void>(GenreScreen.routeName, arguments: item));
+          default:
+            a.onOpenArtist(item);
+        }
+      }),
+    );
+  }
+
+  /// What to offer before anything is typed.
+  List<_Entry> _suggestions() {
     final entries = <_Entry>[];
-    final rawEmpty = _debounced.isEmpty;
+    final commands = _commands();
+    entries.addAll(
+      commands
+          .where((c) => c.$1.section == context.l10n.uiCommands)
+          .take(5)
+          .map((c) => c.$1.under(context.l10n.uiQuickActions)),
+    );
 
-    final navMatches = typeFilter != null
-        ? const <DesktopNav>[]
-        : DesktopNav.values.where((n) => q.isEmpty || n.label.toLowerCase().contains(q.toLowerCase()));
-
-    if (typeFilter != null && q.isEmpty) {
-      return entries; // waiting for the term; the empty state explains.
-    }
-
-    if (rawEmpty) {
-      for (final (prefix, label, icon) in const [
-        ("song:", "Songs", TablerIcons.music),
-        ("album:", "Albums", TablerIcons.disc),
-        ("artist:", "Artists", TablerIcons.users),
-        ("playlist:", "Playlists", TablerIcons.playlist),
-      ]) {
-        entries.add(
-          _Entry(
-            section: "Search by type",
-            title: "$prefix  search $label only",
-            icon: icon,
-            hint: "Use",
-            keepOpen: true,
-            run: () => _setText("$prefix "),
-          ),
-        );
-      }
-    }
-
-    if (rawEmpty) {
-      final recents = GetIt.instance.isRegistered<ShortcutService>()
-          ? GetIt.instance<ShortcutService>().recentSearches.take(5)
-          : const <SearchHistoryEntry>[];
-      for (final r in recents) {
-        entries.add(
-          _Entry(
-            section: "Recent searches",
-            title: r.query,
-            icon: TablerIcons.history,
-            hint: "Search",
-            keepOpen: true,
-            run: () {
-              _controller.value = TextEditingValue(
-                text: r.query,
-                selection: TextSelection.collapsed(offset: r.query.length),
-              );
-              _onChanged(r.query);
-            },
-          ),
-        );
-      }
-    }
-
-    for (final n in navMatches) {
+    final recents = GetIt.instance.isRegistered<ShortcutService>()
+        ? GetIt.instance<ShortcutService>().recentSearches.take(4)
+        : const <SearchHistoryEntry>[];
+    for (final r in recents) {
       entries.add(
-        _Entry(section: "Go to", title: n.label, icon: n.icon, hint: "Go", run: () => _closeThen(() => a.onGo(n))),
+        _Entry(
+          section: context.l10n.uiRecentSearches,
+          title: r.query,
+          icon: TablerIcons.history,
+          hint: context.l10n.uiSearch2,
+          keepOpen: true,
+          run: () => _setText(r.query),
+        ),
       );
     }
 
-    if (q.isNotEmpty) {
-      for (final (tab, title, hint) in _sections.where((s) => typeFilter == null || s.$1 == typeFilter)) {
-        final request = MusicScreenPlayable(
-          tab: tab,
-          library: currentLibraryPlaceholder,
-          source: _source,
-          sortConfig: ResolvedSortConfig.defaultSort.copyWithSearch(q),
-        );
-        final items =
-            ref
-                .watch(
-                  loadHomeSectionItemsProvider(
-                    request: request,
-                    startIndex: 0,
-                    limit: typeFilter == null ? _limit : 12,
-                  ),
-                )
-                .value ??
-            const [];
-        for (final item in items) {
-          entries.add(
-            _Entry(
-              section: title,
-              title: item.name ?? "Unknown",
-              subtitle: _subtitle(tab, item),
-              item: item,
-              hint: hint,
-              run: () => _closeThen(() {
-                switch (tab) {
-                  case ContentType.tracks:
-                    unawaited(
-                      GetIt.instance<QueueService>().startPlayback(
-                        items: [item],
-                        source: QueueItemSource.fromBaseItem(item),
-                        order: FinampPlaybackOrder.linear,
-                      ),
-                    );
-                  case ContentType.albums:
-                    a.onOpenAlbum(item);
-                  case ContentType.playlists:
-                    a.onOpenPlaylist(item);
-                  default:
-                    a.onOpenArtist(item);
-                }
-              }),
+    final feed = ref.watch(homeFeedProvider).value;
+    if (feed != null) {
+      entries.addAll(
+        feed.jumpBackIn
+            .take(4)
+            .map((i) => _itemEntry(ContentType.albums, i, context.l10n.uiJumpBackIn, context.l10n.uiOpen)),
+      );
+      entries.addAll(
+        feed.picks
+            .take(5)
+            .map((i) => _itemEntry(ContentType.tracks, i, context.l10n.uiPickedForYou, context.l10n.uiPlay)),
+      );
+      entries.addAll(
+        feed.mixSeeds
+            .take(3)
+            .map(
+              (seed) => _Entry(
+                section: context.l10n.uiMixesForYou,
+                title: context.l10n.uiMix("${seed.name}"),
+                item: seed,
+                hint: context.l10n.uiPlay,
+                run: () =>
+                    _closeThen(() => unawaited(GetIt.instance<AudioServiceHelper>().startInstantMixForItem(seed))),
+              ),
             ),
-          );
-        }
-      }
+      );
+    }
+    entries.addAll(commands.where((c) => c.$1.section == context.l10n.uiGoTo).map((c) => c.$1));
+    return entries;
+  }
+
+  List<_Entry> _buildEntries() {
+    if (_debounced.isEmpty) return _suggestions();
+
+    final commandsOnly = _debounced.startsWith(">");
+    final (typeFilter, q) = parseSearchQuery(commandsOnly ? _debounced.substring(1) : _debounced);
+    if (commandsOnly && q.isEmpty) return [for (final c in _commands()) c.$1];
+    if (q.isEmpty) return const []; // Waiting for the term; the empty state explains.
+
+    final commands = typeFilter != null
+        ? const <(_Entry, double)>[]
+        : ([
+            for (final (entry, words) in _commands()) (entry, matchScore(q, entry.title, words)),
+          ].where((c) => c.$2 >= (commandsOnly ? 1 : 25)).toList()..sort((a, b) => b.$2.compareTo(a.$2)));
+    if (commandsOnly) return [for (final c in commands) c.$1];
+
+    final found = <(ContentType, String, String, List<(BaseItemDto, double)>)>[];
+    for (final (type, title, hint, _) in _sections) {
+      if (typeFilter != null && type != typeFilter) continue;
+      final async = ref.watch(_paletteSearchProvider((type, q)));
+      if (async.hasValue) _lastResults[type] = async.value!;
+      found.add((type, title, hint, _lastResults[type] ?? const []));
+    }
+
+    final entries = <_Entry>[];
+    // The best match of any kind comes first.
+    (ContentType, String, BaseItemDto, double)? top;
+    for (final (type, _, hint, results) in found) {
+      final first = results.firstOrNull;
+      if (first == null) continue;
+      // Artists and albums win a tie with a song of the same name.
+      final weighted = first.$2 + (type == ContentType.performingArtists ? 2 : (type == ContentType.albums ? 1 : 0));
+      if (top == null || weighted > top.$4) top = (type, hint, first.$1, weighted);
+    }
+    final bestCommand = commands.firstOrNull;
+    if (bestCommand != null && bestCommand.$2 >= 70 && bestCommand.$2 > (top?.$4 ?? 0)) {
+      entries.add(bestCommand.$1.under(context.l10n.uiTopResult));
+      top = null;
+    } else if (top != null && top.$4 >= 55) {
+      entries.add(_itemEntry(top.$1, top.$3, context.l10n.uiTopResult, top.$2));
+    } else {
+      top = null;
+    }
+
+    // Sections holding better matches come higher.
+    found.sort((a, b) => (b.$4.firstOrNull?.$2 ?? 0).compareTo(a.$4.firstOrNull?.$2 ?? 0));
+    for (final (type, title, hint, results) in found) {
+      final rest = results.where((r) => r.$1.id != top?.$3.id).take(typeFilter == null ? 4 : 20);
+      entries.addAll(rest.map((r) => _itemEntry(type, r.$1, title, hint)));
+    }
+    entries.addAll(commands.where((c) => !entries.any((e) => e.title == c.$1.title)).take(4).map((c) => c.$1));
+    if (typeFilter != ContentType.genres) {
       entries.add(
         _Entry(
-          section: "Everything",
-          title: 'See all results for "$q"',
+          section: context.l10n.uiEverything,
+          title: context.l10n.uiSeeAllResultsFor(q),
           icon: TablerIcons.search,
           hint: "⇧↵",
-          run: () => _closeThen(() => a.onSearchAll(_controller.text.trim())),
+          run: () => _closeThen(() => widget.actions.onSearchAll(_controller.text.trim())),
         ),
       );
     }
@@ -310,7 +558,7 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
       item.album,
     ].whereType<String>().join("  ·  "),
     ContentType.albums => item.albumArtist,
-    ContentType.playlists => item.childCount == null ? null : "${item.childCount} tracks",
+    ContentType.playlists => item.childCount == null ? null : context.l10n.uiTracks("${item.childCount}"),
     _ => null,
   };
 
@@ -321,11 +569,14 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
       if (entries.isEmpty) return KeyEventResult.handled;
       final delta = key == LogicalKeyboardKey.arrowDown ? 1 : -1;
       setState(() => _selected = (_selected + delta) % entries.length);
-      if (_selected < 0) setState(() => _selected = entries.length - 1);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = _rowKeys[_selected]?.currentContext;
         if (ctx != null) unawaited(Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 80)));
       });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.tab) {
+      _cycleFilter(HardwareKeyboard.instance.isShiftPressed ? -1 : 1);
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
@@ -344,14 +595,64 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
     return KeyEventResult.ignored;
   }
 
+  Widget _filterChips(DesktopPalette p) {
+    final active = parseSearchQuery(_controller.text).$1;
+    Widget chip(ContentType? type, String label, IconData icon) {
+      final selected = type == active;
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Material(
+          color: selected ? p.accentMuted : p.surface,
+          shape: StadiumBorder(side: BorderSide(color: selected ? p.accent : p.borderSubtle)),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            canRequestFocus: false,
+            onTap: () => _setFilter(type),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              child: Row(
+                children: [
+                  Icon(icon, size: 13, color: selected ? p.accent : p.textSecondary),
+                  const SizedBox(width: 5),
+                  Text(label, style: TextStyle(color: selected ? p.accent : p.textSecondary, fontSize: 11.5)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Row(
+        children: [
+          chip(null, context.l10n.uiAll, TablerIcons.layout_grid),
+          for (final (type, label, _, icon) in _sections) chip(type, label, icon),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = DesktopThemeScope.of(context);
     final entries = _buildEntries();
     if (_selected >= entries.length) _selected = entries.isEmpty ? 0 : entries.length - 1;
     final searching = _debounced.isNotEmpty;
-    final (activeFilter, activeTerm) = _parse(_debounced);
+    final (activeFilter, activeTerm) = parseSearchQuery(_debounced);
     final waitingForTerm = activeFilter != null && activeTerm.isEmpty;
+    final loading =
+        searching &&
+        activeTerm.isNotEmpty &&
+        !_debounced.startsWith(">") &&
+        _sections.any(
+          (s) =>
+              (activeFilter == null || activeFilter == s.$1) &&
+              ref.watch(_paletteSearchProvider((s.$1, activeTerm))).isLoading,
+        );
+    final height = (MediaQuery.sizeOf(context).height * 0.7).clamp(420.0, 620.0);
 
     return Align(
       alignment: const Alignment(0, -0.55),
@@ -361,12 +662,8 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 640,
-            // Fixed height: the palette must not grow/shrink while results change.
-            minHeight: 480,
-            maxHeight: 480,
-          ),
+          // Fixed height: the palette must not grow/shrink while results change.
+          constraints: BoxConstraints(maxWidth: 660, minHeight: height, maxHeight: height),
           child: Focus(
             onKeyEvent: (node, event) => _onKey(node, event, entries),
             child: Column(
@@ -387,7 +684,7 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
                           style: TextStyle(color: p.textPrimary, fontSize: 16),
                           cursorColor: p.accent,
                           decoration: InputDecoration(
-                            hintText: "Search, jump to a page, or filter with  song:  album:  artist:  playlist:",
+                            hintText: context.l10n.uiSearchMusicOrTypeForCommands,
                             hintStyle: TextStyle(color: p.textTertiary, fontSize: 15),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
@@ -399,51 +696,65 @@ class _CommandPaletteState extends ConsumerState<_CommandPalette> {
                       ),
                       if (_controller.text.isNotEmpty)
                         IconButton(
-                          tooltip: "Clear",
+                          tooltip: context.l10n.uiClear,
                           iconSize: 16,
                           color: p.textTertiary,
                           icon: const Icon(TablerIcons.x),
-                          onPressed: () {
-                            _controller.clear();
-                            _onChanged("");
-                            _focus.requestFocus();
-                          },
+                          onPressed: () => _setText(""),
                         ),
                     ],
                   ),
                 ),
-                Divider(height: 1, color: p.borderSubtle),
+                _filterChips(p),
+                SizedBox(
+                  height: 2,
+                  child: loading
+                      ? LinearProgressIndicator(color: p.accent, backgroundColor: p.borderSubtle)
+                      : ColoredBox(color: p.borderSubtle, child: const SizedBox.expand()),
+                ),
                 Expanded(
                   child: entries.isEmpty
                       ? Padding(
                           padding: const EdgeInsets.all(32),
                           child: Text(
                             waitingForTerm
-                                ? "Type a search term after the colon"
+                                ? context.l10n.uiTypeASearchTermAfterThe
+                                : loading
+                                ? context.l10n.uiSearching
                                 : searching
-                                ? 'No matches for "$activeTerm"'
-                                : "Start typing to search",
+                                ? context.l10n.uiNoMatchesFor(activeTerm)
+                                : context.l10n.uiStartTypingToSearch,
                             style: TextStyle(color: p.textSecondary),
                           ),
                         )
-                      : ListView(padding: const EdgeInsets.symmetric(vertical: 6), children: _rows(p, entries)),
+                      : SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          // Built whole, so the arrow keys can always scroll to the selected row.
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _rows(p, entries)),
+                        ),
                 ),
                 Divider(height: 1, color: p.borderSubtle),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 4,
                     children: [
-                      for (final (k, label) in const [
-                        ("↑↓", "navigate"),
-                        ("↵", "select"),
-                        ("⇧↵", "all results"),
-                        ("esc", "close"),
-                      ]) ...[
-                        _KeyCap(k),
-                        const SizedBox(width: 6),
-                        Text(label, style: TextStyle(color: p.textTertiary, fontSize: 11)),
-                        const SizedBox(width: 16),
-                      ],
+                      for (final (k, label) in [
+                        ("↑↓", context.l10n.uiNavigate),
+                        ("↵", context.l10n.uiSelect),
+                        ("tab", context.l10n.uiFilter),
+                        ("⇧↵", context.l10n.uiAllResults),
+                        ("esc", context.l10n.uiClose2),
+                      ])
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _KeyCap(k),
+                            const SizedBox(width: 6),
+                            Text(label, style: TextStyle(color: p.textTertiary, fontSize: 11)),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -584,4 +895,6 @@ const _searchTypeAliases = {
   "artists": ContentType.performingArtists,
   "playlist": ContentType.playlists,
   "playlists": ContentType.playlists,
+  "genre": ContentType.genres,
+  "genres": ContentType.genres,
 };

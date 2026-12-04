@@ -1,28 +1,28 @@
 import 'dart:async';
 
 import 'package:diapason/services/finamp_settings_helper.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 
-enum YouTubeSource { none, local, uploader }
+enum YouTubeSource { none, local, sidecar }
 
 class YouTubeStatus {
   const YouTubeStatus({
     this.source = YouTubeSource.none,
     this.localReady = false,
-    this.uploader = UploaderCapabilities.none,
-    this.uploaderWanted = false,
+    this.sidecar = SidecarCapabilities.none,
+    this.sidecarWanted = false,
   });
 
   final YouTubeSource source;
   final bool localReady;
-  final UploaderCapabilities uploader;
+  final SidecarCapabilities sidecar;
 
-  final bool uploaderWanted;
+  final bool sidecarWanted;
 
   bool get available => source != YouTubeSource.none;
 
@@ -32,14 +32,14 @@ class YouTubeStatus {
     if (LocalYtDlpService.supported) {
       out.add("yt-dlp isn't set up on this computer.");
     }
-    if (uploaderWanted) {
-      if (!uploader.reachable) {
-        out.add(uploader.problem ?? "The uploader can't be reached.");
-      } else if (!uploader.ytdlp) {
-        out.add("Your uploader is connected, but its YouTube feature is off (DIAPASON_YTDLP_ENABLED=true).");
+    if (sidecarWanted) {
+      if (!sidecar.reachable) {
+        out.add(sidecar.problem ?? "The sidecar can't be reached.");
+      } else if (!sidecar.ytdlp) {
+        out.add("Your sidecar is connected, but its YouTube feature is off (DIAPASON_YTDLP_ENABLED=true).");
       }
     } else if (!LocalYtDlpService.supported) {
-      out.add("Connect a diapason-uploader with YouTube support in Settings → Uploader.");
+      out.add("Connect a diapason-sidecar with YouTube support in Settings → Sidecar.");
     }
     return out;
   }
@@ -52,7 +52,7 @@ class YouTubeAvailability with WidgetsBindingObserver {
   Timer? _timer;
   bool _started = false;
 
-  UploaderClient get _uploader => GetIt.instance<UploaderClient>();
+  SidecarClient get _sidecar => GetIt.instance<SidecarClient>();
   LocalYtDlpService get _local => GetIt.instance<LocalYtDlpService>();
 
   YouTubeSource get source => status.value.source;
@@ -98,42 +98,42 @@ class YouTubeAvailability with WidgetsBindingObserver {
   Future<void> _probe() async {
     final settings = FinampSettingsHelper.finampSettings;
     final localReady = LocalYtDlpService.supported && _local.status.value.isReady;
-    final wantUploader = settings.uploaderYtProxy && _uploader.isConfigured;
+    final wantSidecar = settings.sidecarYtProxy && _sidecar.isConfigured;
 
-    var caps = UploaderCapabilities.none;
-    if (wantUploader) {
-      caps = await _uploader.capabilities();
+    var caps = SidecarCapabilities.none;
+    if (wantSidecar) {
+      caps = await _sidecar.capabilities();
     }
-    final uploaderOk = wantUploader && caps.reachable && caps.ytdlp;
+    final sidecarOk = wantSidecar && caps.reachable && caps.ytdlp;
 
-    final preferUploader = _local.config.value.preferUploader;
-    final source = switch ((localReady, uploaderOk)) {
-      (true, true) => preferUploader ? YouTubeSource.uploader : YouTubeSource.local,
+    final preferSidecar = _local.config.value.preferSidecar;
+    final source = switch ((localReady, sidecarOk)) {
+      (true, true) => preferSidecar ? YouTubeSource.sidecar : YouTubeSource.local,
       (true, false) => YouTubeSource.local,
-      (false, true) => YouTubeSource.uploader,
+      (false, true) => YouTubeSource.sidecar,
       _ => YouTubeSource.none,
     };
 
-    final next = YouTubeStatus(source: source, localReady: localReady, uploader: caps, uploaderWanted: wantUploader);
+    final next = YouTubeStatus(source: source, localReady: localReady, sidecar: caps, sidecarWanted: wantSidecar);
     final previous = status.value;
-    if (previous.source != next.source || previous.uploader.state != next.uploader.state) {
+    if (previous.source != next.source || previous.sidecar.state != next.sidecar.state) {
       _log.info(
         "YouTube source: ${previous.source.name} -> ${next.source.name} "
-        "(local=${next.localReady}, uploader=${caps.state.name}, uploaderYtdlp=${caps.ytdlp})",
+        "(local=${next.localReady}, sidecar=${caps.state.name}, sidecarYtdlp=${caps.ytdlp})",
       );
     }
     // A fresh instance always notifies listeners (and rebuilds every watching provider), so only publish real changes.
     if (previous.source != next.source ||
         previous.localReady != next.localReady ||
-        previous.uploaderWanted != next.uploaderWanted ||
-        previous.uploader.state != next.uploader.state ||
-        previous.uploader.problem != next.uploader.problem ||
-        previous.uploader.ytdlp != next.uploader.ytdlp ||
-        previous.uploader.ytdlpVersion != next.uploader.ytdlpVersion ||
-        previous.uploader.jsRuntime != next.uploader.jsRuntime ||
-        previous.uploader.tagging != next.uploader.tagging ||
-        previous.uploader.pairing != next.uploader.pairing ||
-        previous.uploader.publicUrl != next.uploader.publicUrl) {
+        previous.sidecarWanted != next.sidecarWanted ||
+        previous.sidecar.state != next.sidecar.state ||
+        previous.sidecar.problem != next.sidecar.problem ||
+        previous.sidecar.ytdlp != next.sidecar.ytdlp ||
+        previous.sidecar.ytdlpVersion != next.sidecar.ytdlpVersion ||
+        previous.sidecar.jsRuntime != next.sidecar.jsRuntime ||
+        previous.sidecar.tagging != next.sidecar.tagging ||
+        previous.sidecar.pairing != next.sidecar.pairing ||
+        previous.sidecar.publicUrl != next.sidecar.publicUrl) {
       status.value = next;
     }
   }

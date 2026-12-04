@@ -14,6 +14,7 @@ import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/components/lyrics/apple_lyrics_view.dart';
 import 'package:diapason/components/lyrics/lyric_text.dart';
+import 'package:diapason/services/lyrics/lyric_clock.dart';
 import 'package:diapason/components/lyrics_source_chip.dart';
 import 'package:diapason/services/lyrics/furigana.dart';
 import 'package:diapason/services/lyrics/lyrics_extras.dart';
@@ -26,6 +27,7 @@ import 'package:diapason/services/music_player_background_task.dart';
 import 'package:diapason/services/progress_state_stream.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -572,9 +574,6 @@ class _LyricLine extends ConsumerWidget {
     // Words not sung yet: the line's own colour, dimmed (plain white vanished on light backgrounds).
     final unsungColor = currentLineStyle.color!.withValues(alpha: 0.55);
     final cueGreyStyle = currentLineStyle.copyWith(color: unsungColor);
-    final cueFadeStyle = currentLineStyle.copyWith(
-      color: Color.alphaBlend(highlightColor.withValues(alpha: 0.6), unsungColor),
-    );
 
     return GestureDetector(
       onTap: isSynchronized ? onTap : null,
@@ -618,7 +617,6 @@ class _LyricLine extends ConsumerWidget {
                     cueHighlightStyle: cueHighlightStyle,
                     unSyncedStyle: unSyncedStyle,
                     currentLineStyle: currentLineStyle,
-                    cueFadeStyle: cueFadeStyle,
                   ),
                   for (final extra in [extras.romaji, extras.translation])
                     if (extra != null)
@@ -653,7 +651,6 @@ class _LyricLineText extends ConsumerStatefulWidget {
   final TextStyle unSyncedStyle;
   final TextStyle currentLineStyle;
   final TextStyle cueGreyStyle;
-  final TextStyle cueFadeStyle;
   final TextStyle cueHighlightStyle;
 
   bool get _useCues => line.cues != null && line.cues!.isNotEmpty;
@@ -669,20 +666,21 @@ class _LyricLineText extends ConsumerStatefulWidget {
     required this.cueHighlightStyle,
     required this.unSyncedStyle,
     required this.currentLineStyle,
-    required this.cueFadeStyle,
   });
 
   @override
   ConsumerState<ConsumerStatefulWidget> createState() => _LyricLineTextState();
 }
 
-class _LyricLineTextState extends ConsumerState<_LyricLineText> {
+class _LyricLineTextState extends ConsumerState<_LyricLineText> with SingleTickerProviderStateMixin {
   InlineSpan? textSpan;
   bool isCurrentLine = false;
 
-  /// The sweep, for lines drawn with furigana (the plain text path styles letters instead).
+  /// The word sweep of a timed line, redrawn every frame while the line plays.
   final _fill = ValueNotifier<LyricFill>(LyricFill.none);
-  bool _rubyDrawnAsCurrent = false;
+  final _clock = LyricClock();
+  late final Ticker _ticker = createTicker((_) => _sweep());
+  int _offsetMicros = 0;
   StreamSubscription<ProgressState>? cueStream;
 
   @override
@@ -700,96 +698,34 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
       cueStream?.cancel();
       if (widget._useCues) {
         final handler = GetIt.instance<MusicPlayerBackgroundTask>();
-        _updateTextFromCues(_lyricsMicros(handler.playbackState.value.position, handler.mediaItem.valueOrNull));
-        cueStream = progressStateStream.listen(
-          (state) => _updateTextFromCues(_lyricsMicros(state.position, state.mediaItem)),
-        );
+        final state = handler.playbackState.value;
+        _follow(state, state.position, handler.mediaItem.valueOrNull);
+        cueStream = progressStateStream.listen((s) => _follow(s.playbackState, s.position, s.mediaItem));
+        setState(() => textSpan = TextSpan(text: widget.line.text));
       } else {
         _updateTextWithoutCues();
       }
     } else if (!isCurrent && (isCurrentLine || requireUpdate)) {
       isCurrentLine = isCurrent;
       cueStream?.cancel();
+      _ticker.stop();
       _updateTextWithoutCues();
     }
   }
 
-  void _updateTextFromCues(int currentMicros) {
-    assert(isCurrentLine && widget._useCues);
-    final text = widget.line.text;
-    if (widget.ruby.isNotEmpty) {
-      _fill.value = LyricFill.at(widget.line, currentMicros);
-      if (textSpan == null || _rubyDrawnAsCurrent != isCurrentLine) {
-        setState(() {
-          textSpan = TextSpan(text: text);
-          _rubyDrawnAsCurrent = isCurrentLine;
-        });
-      }
-      return;
+  void _follow(PlaybackState state, Duration position, MediaItem? item) {
+    _offsetMicros = position.inMicroseconds - _lyricsMicros(position, item);
+    final playing = state.playing && state.processingState == AudioProcessingState.ready;
+    _clock.report(position.inMicroseconds, playing: playing, speed: state.speed);
+    _sweep();
+    if (playing && !_ticker.isActive) {
+      unawaited(_ticker.start());
+    } else if (!playing && _ticker.isActive) {
+      _ticker.stop();
     }
-
-    if (text == null || text.isEmpty) {
-      setState(() {
-        textSpan = TextSpan(
-          text: text ?? "<${AppLocalizations.of(context)!.lyricsMissingLyricLinePlaceholder}>",
-          style: widget.currentLineStyle,
-        );
-      });
-      return;
-    }
-
-    // Calculate per-letter styling by starting with cueGrey and applying highlighting
-    // and fades for appropriate cues.
-    List<TextStyle> letterStyles = List.filled(text.length, widget.cueGreyStyle);
-    final cueList = widget.line.cues!;
-    for (int i = 0; i < cueList.length; i++) {
-      final cue = cueList[i];
-      final nextCue = i + 1 < cueList.length ? cueList[i + 1] : null;
-      final endPosition = (cue.endPosition ?? nextCue?.position ?? text.length).clamp(0, text.length);
-      final startPosition = cue.position.clamp(0, endPosition);
-      final endTime = cue.endMicros ?? nextCue?.startMicros;
-      if (endPosition - startPosition <= 0) continue;
-
-      final hasReachedThisCue = currentMicros >= cue.startMicros;
-      final hasPassedCue = endTime != null && currentMicros >= endTime;
-
-      if (hasPassedCue) {
-        // Already sung: stays lit, like Apple Music.
-        for (int i = startPosition; i < endPosition; i++) {
-          letterStyles[i] = widget.cueHighlightStyle;
-        }
-      } else if (hasReachedThisCue) {
-        // Being sung: light it up from left to right over the word's duration.
-        final totalLetters = endPosition - startPosition;
-        final wordMicros = endTime == null ? 0 : endTime - cue.startMicros;
-        final progress = wordMicros <= 0 ? 1.0 : ((currentMicros - cue.startMicros) / wordMicros).clamp(0.0, 1.0);
-        final lit = (totalLetters * progress).ceil().clamp(1, totalLetters);
-        for (int i = startPosition; i < startPosition + lit; i++) {
-          letterStyles[i] = widget.cueHighlightStyle;
-        }
-        for (int i = startPosition + lit; i < endPosition; i++) {
-          letterStyles[i] = widget.cueFadeStyle;
-        }
-      }
-    }
-
-    // Gather letter-by-letter styling into text spans
-    TextStyle previousStyle = letterStyles[0];
-    int lastAdded = 0;
-    List<TextSpan> segments = [];
-    for (int i = 1; i < letterStyles.length; i++) {
-      final newStyle = letterStyles[i];
-      if (identical(previousStyle, newStyle)) continue;
-      segments.add(TextSpan(text: text.substring(lastAdded, i), style: previousStyle));
-      lastAdded = i;
-      previousStyle = newStyle;
-    }
-    segments.add(TextSpan(text: text.substring(lastAdded, letterStyles.length), style: previousStyle));
-
-    setState(() {
-      textSpan = TextSpan(children: segments);
-    });
   }
+
+  void _sweep() => _fill.value = LyricFill.at(widget.line, _clock.now - _offsetMicros);
 
   void _updateTextWithoutCues() {
     setState(() {
@@ -825,9 +761,7 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
       _updateCurrentTrack(force: true);
     } else if (isCurrentLine) {
       if (widget._useCues) {
-        if (widget.cueHighlightStyle != oldWidget.cueHighlightStyle ||
-            widget.cueGreyStyle != oldWidget.cueGreyStyle ||
-            widget.cueFadeStyle != oldWidget.cueFadeStyle) {
+        if (widget.cueHighlightStyle != oldWidget.cueHighlightStyle || widget.cueGreyStyle != oldWidget.cueGreyStyle) {
           _updateCurrentTrack(force: true);
         }
       } else {
@@ -853,13 +787,15 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
   void dispose() {
     widget.currentLineNumberNotifier.removeListener(_updateCurrentTrack);
     cueStream?.cancel();
+    _ticker.dispose();
     _fill.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.ruby.isNotEmpty) {
+    // Word-timed lines are painted the same way whether playing or not, so nothing shifts as a line takes over.
+    if (widget.ruby.isNotEmpty || (widget._useCues && (widget.line.text ?? "").isNotEmpty)) {
       final cues = isCurrentLine && widget._useCues;
       final style = !widget._isSynced
           ? widget.unSyncedStyle

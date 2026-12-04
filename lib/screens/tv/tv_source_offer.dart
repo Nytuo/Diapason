@@ -1,3 +1,5 @@
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/services/backends/media_source_service.dart';
 import 'package:diapason/services/connect/connect_service.dart';
 import 'package:diapason/services/tv/tv_profile_service.dart';
@@ -42,23 +44,19 @@ class _TvSourceOfferListenerState extends State<TvSourceOfferListener> {
     final offer = _connect?.sourceOffer.value;
     if (offer == null || _asking || !mounted) return;
     _asking = true;
-    final accepted =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text("Add accounts from your phone?"),
-            content: Text(
-              "${offer.from.isEmpty ? "A device" : offer.from} wants to add ${offer.sources.length} "
-              "account(s) to the profile \"${offer.profileName}\":\n"
-              "${offer.sources.map((s) => "• ${s["name"] ?? s["publicAddress"]}").join("\n")}",
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Refuse")),
-              FilledButton(autofocus: true, onPressed: () => Navigator.pop(context, true), child: const Text("Add")),
-            ],
-          ),
-        ) ??
-        false;
+    final accepted = await showTvConfirm(
+      context,
+      title: context.l10n.uiAddAccountsFromYourPhone,
+      message: context.l10n.uiWantsToAddAccountSTo(
+        offer.from.isEmpty ? context.l10n.uiADevice2 : offer.from,
+        offer.sources.length,
+        offer.profileName,
+        offer.sources.map((s) => "• ${s["name"] ?? s["publicAddress"]}").join("\n"),
+      ),
+      cancel: context.l10n.uiRefuse,
+      confirm: context.l10n.uiAdd,
+      confirmFirst: true,
+    );
     _connect?.sourceOffer.value = null;
     _asking = false;
     if (!accepted || !mounted) return;

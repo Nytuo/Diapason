@@ -1,3 +1,10 @@
+import 'dart:async';
+import 'package:diapason/components/LoginScreen/login_source_type_page.dart';
+import 'package:diapason/services/finamp_settings_helper.dart';
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_cards.dart';
+import 'package:diapason/screens/tv/ui/tv_form.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/services/web/web_server_preset.dart';
 import 'package:diapason/components/SettingsScreen/logout_list_tile.dart';
@@ -13,6 +20,8 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:get_it/get_it.dart';
 
 enum _JellyfinSourceAction { reconnect, shareServer, quickConnectAuthorization }
+
+enum _TvAction { edit, toggle, remove, reconnect, shareServer, quickConnectAuthorization, logOut }
 
 class SourcesSettingsScreen extends StatefulWidget {
   const SourcesSettingsScreen({super.key});
@@ -51,29 +60,40 @@ class _SourcesSettingsScreenState extends State<SourcesSettingsScreen> {
     final preset = WebServerPreset.current;
     if (preset != null && preset.locked) offeredKinds.retainWhere((kind) => kind == preset.kind);
 
-    final kind = await showAdaptiveModalSheet<MediaSourceKind>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Text(
-                AppLocalizations.of(context)!.sourcesAddASource,
-                style: TextStyle(fontSize: 18.0, fontWeight: FontWeight.w500),
+    final kind = DeviceFormFactorDetector.current.isTv
+        ? await Navigator.of(context).push<MediaSourceKind>(
+            MaterialPageRoute(
+              builder: (context) => TvScreen(
+                child: LoginSourceTypePage(
+                  kinds: offeredKinds,
+                  onKindSelected: (kind) => Navigator.of(context).pop(kind),
+                ),
               ),
             ),
-            for (final kind in offeredKinds)
-              ListTile(
-                leading: Icon(sourceKindPresentation(kind, context).icon),
-                title: Text(sourceKindPresentation(kind, context).label),
-                onTap: () => Navigator.of(context).pop(kind),
+          )
+        : await showAdaptiveModalSheet<MediaSourceKind>(
+            context: context,
+            builder: (context) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Text(
+                      AppLocalizations.of(context)!.sourcesAddASource,
+                      style: TextStyle(fontSize: 18.0, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                  for (final kind in offeredKinds)
+                    ListTile(
+                      leading: Icon(sourceKindPresentation(kind, context).icon),
+                      title: Text(sourceKindPresentation(kind, context).label),
+                      onTap: () => Navigator.of(context).pop(kind),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ),
-    );
+            ),
+          );
     if (kind == null || !mounted) return;
 
     if (kind == MediaSourceKind.jellyfin) {
@@ -130,6 +150,10 @@ class _SourcesSettingsScreenState extends State<SourcesSettingsScreen> {
         ),
       ),
     );
+    await _runJellyfinAction(action);
+  }
+
+  Future<void> _runJellyfinAction(_JellyfinSourceAction? action) async {
     if (!mounted) return;
 
     switch (action) {
@@ -148,7 +172,106 @@ class _SourcesSettingsScreenState extends State<SourcesSettingsScreen> {
     }
   }
 
+  /// What can be done with an account, on the TV: one list rather than a switch and buttons beside it.
+  Future<void> _tvActions(MediaSourceConfig source) async {
+    final l10n = AppLocalizations.of(context)!;
+    final jellyfin = source.kind == MediaSourceKind.jellyfin;
+    final offline = FinampSettingsHelper.finampSettings.isOffline;
+    final action = await showTvChoices<_TvAction>(
+      context,
+      title: source.name,
+      choices: [
+        if (jellyfin) ...[
+          (icon: TablerIcons.refresh, label: l10n.sourcesReconnect, value: _TvAction.reconnect),
+          (icon: TablerIcons.access_point, label: l10n.serverSharingMenuButtonTitle, value: _TvAction.shareServer),
+          (
+            icon: TablerIcons.lock_bolt,
+            label: l10n.quickConnectAuthorizationMenuButtonTitle,
+            value: _TvAction.quickConnectAuthorization,
+          ),
+        ] else
+          (icon: TablerIcons.edit, label: l10n.tvEdit, value: _TvAction.edit),
+        (
+          icon: source.enabled ? TablerIcons.eye_off : TablerIcons.eye,
+          label: source.enabled ? l10n.tvTurnOff : l10n.tvTurnOn,
+          value: _TvAction.toggle,
+        ),
+        if (jellyfin && !offline) (icon: TablerIcons.logout, label: l10n.logOut, value: _TvAction.logOut),
+        (icon: TablerIcons.trash, label: l10n.sourcesRemove, value: _TvAction.remove),
+      ],
+    );
+    if (action == null || !mounted) return;
+    switch (action) {
+      case _TvAction.edit:
+        await _edit(source);
+      case _TvAction.toggle:
+        await _setEnabled(source, !source.enabled);
+      case _TvAction.remove:
+        await _remove(source);
+      case _TvAction.reconnect:
+        await _runJellyfinAction(_JellyfinSourceAction.reconnect);
+      case _TvAction.shareServer:
+        await _runJellyfinAction(_JellyfinSourceAction.shareServer);
+      case _TvAction.quickConnectAuthorization:
+        await _runJellyfinAction(_JellyfinSourceAction.quickConnectAuthorization);
+      case _TvAction.logOut:
+        if (await showTvConfirm(context, title: l10n.areYouSure, confirm: l10n.logOut) && mounted) {
+          await logOutAndRestart(context);
+        }
+    }
+  }
+
+  Widget _buildTv(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return TvScreen(
+      child: TvFormPage(
+        title: l10n.sourcesTitle,
+        subtitle: _sources.isEmpty ? l10n.sourcesEmpty : null,
+        children: [
+          for (final (i, source) in _sources.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TvRow(
+                autofocus: i == 0,
+                icon: sourceKindPresentation(source.kind, context).icon,
+                title: source.name,
+                subtitle: [
+                  if (!source.enabled) l10n.uiOff,
+                  sourceKindPresentation(source.kind, context).label,
+                  source.kind == MediaSourceKind.local ? source.localPath : source.baseUrl,
+                ].where((s) => s.isNotEmpty).join(" · "),
+                trailing: source.enabled ? TablerIcons.circle_check : TablerIcons.circle_off,
+                onPressed: () => unawaited(_tvActions(source)),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Center(
+            child: TvButton(
+              autofocus: _sources.isEmpty,
+              icon: TablerIcons.plus,
+              label: l10n.sourcesAddSource,
+              onPressed: () => unawaited(_add()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _remove(MediaSourceConfig source) async {
+    if (DeviceFormFactorDetector.current.isTv) {
+      final l10n = AppLocalizations.of(context)!;
+      final confirmed = await showTvConfirm(
+        context,
+        title: l10n.sourcesRemoveTitle(source.name),
+        message: l10n.sourcesRemoveBody,
+        confirm: l10n.sourcesRemove,
+      );
+      if (!confirmed) return;
+      await _service.removeSource(source.sourceId);
+      _refresh();
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -180,6 +303,7 @@ class _SourcesSettingsScreenState extends State<SourcesSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (DeviceFormFactorDetector.current.isTv) return _buildTv(context);
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.sourcesTitle)),
       floatingActionButton: FloatingActionButton.extended(
@@ -238,32 +362,31 @@ class EditSourceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final presentation = sourceKindPresentation(kind, context);
-
+    final title = existing == null ? AppLocalizations.of(context)!.sourcesAddKind(presentation.label) : existing!.name;
+    final form = SourceForm(
+      kind: kind,
+      existing: existing,
+      saveLabel: existing == null
+          ? AppLocalizations.of(context)!.sourcesAdd
+          : AppLocalizations.of(context)!.sourcesSave,
+      onSaved: (config) async {
+        final service = GetIt.instance<MediaSourceService>();
+        if (existing == null) {
+          await service.addSource(config);
+        } else {
+          await service.updateSource(config);
+        }
+        if (context.mounted) Navigator.of(context).pop();
+      },
+    );
+    if (DeviceFormFactorDetector.current.isTv) {
+      return TvScreen(
+        child: TvFormPage(title: title, children: [form]),
+      );
+    }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          existing == null ? AppLocalizations.of(context)!.sourcesAddKind(presentation.label) : existing!.name,
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: SourceForm(
-          kind: kind,
-          existing: existing,
-          saveLabel: existing == null
-              ? AppLocalizations.of(context)!.sourcesAdd
-              : AppLocalizations.of(context)!.sourcesSave,
-          onSaved: (config) async {
-            final service = GetIt.instance<MediaSourceService>();
-            if (existing == null) {
-              await service.addSource(config);
-            } else {
-              await service.updateSource(config);
-            }
-            if (context.mounted) Navigator.of(context).pop();
-          },
-        ),
-      ),
+      appBar: AppBar(title: Text(title)),
+      body: SingleChildScrollView(padding: const EdgeInsets.all(16.0), child: form),
     );
   }
 }

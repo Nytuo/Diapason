@@ -1,3 +1,4 @@
+import 'package:diapason/components/global_snackbar.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/services/backends/aggregate_backend.dart';
@@ -12,7 +13,7 @@ enum InterfaceMode {
   modern,
   ipod;
 
-  String get label => this == InterfaceMode.modern ? "Modern" : "iPod Classic";
+  String get label => this == InterfaceMode.modern ? GlobalSnackbar.requireL10n.uiModern : "iPod Classic";
 
   static InterfaceMode fromName(String name) =>
       InterfaceMode.values.firstWhere((m) => m.name == name, orElse: () => InterfaceMode.modern);
@@ -176,7 +177,7 @@ class IpodController extends ChangeNotifier {
 
   void openNowPlaying() {
     if (current.isNowPlaying) return;
-    _push(IpodScreen(title: "Now Playing", isNowPlaying: true));
+    _push(IpodScreen(title: GlobalSnackbar.requireL10n.uiNowPlaying, isNowPlaying: true));
   }
 
   Future<void> _play(List<BaseItemDto> tracks, int index) async {
@@ -200,25 +201,25 @@ class IpodController extends ChangeNotifier {
     title: "iPod",
     rows: [
       IpodRow(
-        title: "Playlists",
-        action: IpodPush(title: "Playlists", loader: _playlistRows),
+        title: GlobalSnackbar.requireL10n.uiPlaylists,
+        action: IpodPush(title: GlobalSnackbar.requireL10n.uiPlaylists, loader: _playlistRows),
       ),
       IpodRow(
-        title: "Artists",
-        action: IpodPush(title: "Artists", loader: _artistRows),
+        title: GlobalSnackbar.requireL10n.uiArtists,
+        action: IpodPush(title: GlobalSnackbar.requireL10n.uiArtists, loader: _artistRows),
       ),
       IpodRow(
-        title: "Albums",
-        action: IpodPush(title: "Albums", loader: _albumRows),
+        title: GlobalSnackbar.requireL10n.uiAlbums2,
+        action: IpodPush(title: GlobalSnackbar.requireL10n.uiAlbums2, loader: _albumRows),
       ),
       IpodRow(
-        title: "Songs",
-        action: IpodPush(title: "Songs", loader: _songMenuRows),
+        title: GlobalSnackbar.requireL10n.uiSongs,
+        action: IpodPush(title: GlobalSnackbar.requireL10n.uiSongs, loader: _songMenuRows),
       ),
-      IpodRow(title: "Shuffle Songs", action: IpodRun(_shuffleAll)),
-      const IpodRow(title: "Now Playing", action: IpodNowPlayingAction()),
+      IpodRow(title: GlobalSnackbar.requireL10n.uiShuffleSongs, action: IpodRun(_shuffleAll)),
+      IpodRow(title: GlobalSnackbar.requireL10n.uiNowPlaying, action: IpodNowPlayingAction()),
       IpodRow(
-        title: "Exit iPod Mode",
+        title: GlobalSnackbar.requireL10n.uiExitIpodMode,
         action: IpodRun(() => FinampSetters.setInterfaceMode(InterfaceMode.modern.name)),
       ),
     ],
@@ -229,10 +230,12 @@ class IpodController extends ChangeNotifier {
     return playlists
         .map(
           (playlist) => IpodRow(
-            title: playlist.name ?? "Unknown",
-            subtitle: playlist.childCount == null ? null : "${playlist.childCount} songs",
+            title: playlist.name ?? GlobalSnackbar.requireL10n.uiUnknown,
+            subtitle: playlist.childCount == null
+                ? null
+                : GlobalSnackbar.requireL10n.uiSongs2("${playlist.childCount}"),
             action: IpodPush(
-              title: playlist.name ?? "Unknown",
+              title: playlist.name ?? GlobalSnackbar.requireL10n.uiUnknown,
               loader: () async => _songRows(await _library.getItems(parentItem: playlist)),
             ),
           ),
@@ -245,9 +248,9 @@ class IpodController extends ChangeNotifier {
     return artists
         .map(
           (artist) => IpodRow(
-            title: artist.name ?? "Unknown",
+            title: artist.name ?? GlobalSnackbar.requireL10n.uiUnknown,
             action: IpodPush(
-              title: artist.name ?? "Unknown",
+              title: artist.name ?? GlobalSnackbar.requireL10n.uiUnknown,
               loader: () async => (await _library.getItems(parentItem: artist)).map(_albumRow).toList(),
             ),
           ),
@@ -261,10 +264,10 @@ class IpodController extends ChangeNotifier {
   }
 
   IpodRow _albumRow(BaseItemDto album) => IpodRow(
-    title: album.name ?? "Unknown",
+    title: album.name ?? GlobalSnackbar.requireL10n.uiUnknown,
     subtitle: album.albumArtist,
     action: IpodPush(
-      title: album.name ?? "Unknown",
+      title: album.name ?? GlobalSnackbar.requireL10n.uiUnknown,
       loader: () async => _songRows(await _library.getItems(parentItem: album)),
     ),
   );
@@ -276,7 +279,7 @@ class IpodController extends ChangeNotifier {
     return [
       for (final (index, song) in songs.indexed)
         IpodRow(
-          title: song.name ?? "Unknown",
+          title: song.name ?? GlobalSnackbar.requireL10n.uiUnknown,
           subtitle: song.albumArtist,
           action: IpodPlay(tracks: songs, index: index),
         ),

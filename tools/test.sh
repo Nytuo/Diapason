@@ -2,9 +2,9 @@
 # Local test runner for Diapason. There is no CI for tests on purpose: run this
 # before you push or release.
 #
-#   tools/test.sh              fast tests: unit + widget + the uploader contract tests
-#   tools/test.sh unit         everything under test/ except the uploader contract tests
-#   tools/test.sh contract     the app against the real uploader server (needs Go + the uploader source)
+#   tools/test.sh              fast tests: unit + widget + the sidecar contract tests
+#   tools/test.sh unit         everything under test/ except the sidecar contract tests
+#   tools/test.sh contract     the app against the real sidecar server (needs Go + the sidecar source)
 #   tools/test.sh integration  drive the whole app on this machine (macOS/Linux/Windows desktop)
 #   tools/test.sh live         tests that use the real internet / real yt-dlp (YTDLP_INTEGRATION=1)
 #   tools/test.sh all          all of the above
@@ -32,14 +32,14 @@ unit() {
   echo "== unit and widget tests"
   files=()
   for f in test/*_test.dart; do
-    [ "$f" = test/uploader_contract_test.dart ] || files+=("$f")
+    [ "$f" = test/sidecar_contract_test.dart ] || files+=("$f")
   done
   flutter test "${files[@]}" "$@"
 }
 
 contract() {
-  echo "== contract tests (app <-> real uploader server)"
-  flutter test test/uploader_contract_test.dart "$@"
+  echo "== contract tests (app <-> real sidecar server)"
+  flutter test test/sidecar_contract_test.dart test/tag_editor/tag_sidecar_test.dart "$@"
 }
 
 integration() {

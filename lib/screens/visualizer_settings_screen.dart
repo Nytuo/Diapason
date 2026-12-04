@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/utils/platform.dart';
 
@@ -64,7 +65,7 @@ class VisualizerSettingsScreen extends ConsumerWidget {
                 const Divider(),
                 ExpansionTile(
                   title: Text(AppLocalizations.of(context)!.visualizerFrequencies),
-                  subtitle: const Text("Bands, frame rate and frequency range, for every style"),
+                  subtitle: Text(context.l10n.uiBandsFrameRateAndFrequencyRange),
                   children: [
                     _VisualizerSlider(
                       title: AppLocalizations.of(context)!.visualizerBands,
@@ -431,15 +432,15 @@ class _StyleEditor extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        group("Colour", [
+        group(context.l10n.uiColour, [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: SegmentedButton<VisualizerColorMode>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: VisualizerColorMode.theme, label: Text("Theme")),
-                ButtonSegment(value: VisualizerColorMode.custom, label: Text("Custom")),
-                ButtonSegment(value: VisualizerColorMode.rainbow, label: Text("Rainbow")),
+              segments: [
+                ButtonSegment(value: VisualizerColorMode.theme, label: Text(context.l10n.uiTheme)),
+                ButtonSegment(value: VisualizerColorMode.custom, label: Text(context.l10n.uiCustom)),
+                ButtonSegment(value: VisualizerColorMode.rainbow, label: Text(context.l10n.uiRainbow)),
               ],
               selected: {tune.colorMode},
               onSelectionChanged: enabled ? (v) => save(tune.set("colorMode", v.first.index)) : null,
@@ -474,9 +475,9 @@ class _StyleEditor extends ConsumerWidget {
               ),
             ),
         ]),
-        group("Reactivity", [
+        group(context.l10n.uiReactivity, [
           slider(
-            "Attack",
+            context.l10n.uiAttack,
             "attack",
             tune.attack ?? (1 - (tune.smoothing ?? g.visualizerSmoothing)),
             0.05,
@@ -484,7 +485,7 @@ class _StyleEditor extends ConsumerWidget {
             format: _asPercent,
           ),
           slider(
-            "Release",
+            context.l10n.uiRelease,
             "release",
             tune.release ?? ((tune.smoothing ?? g.visualizerSmoothing) * 0.25),
             0.02,
@@ -492,22 +493,22 @@ class _StyleEditor extends ConsumerWidget {
             format: _asPercent,
           ),
           slider(
-            "Treble boost",
+            context.l10n.uiTrebleBoost,
             "tilt",
             tune.tilt,
             -1,
             1,
             format: (v) => v == 0 ? "flat" : (v > 0 ? "+${v.toStringAsFixed(1)}" : v.toStringAsFixed(1)),
           ),
-          slider("Contrast", "contrast", tune.contrast, 0.5, 2.5, format: (v) => v.toStringAsFixed(2)),
+          slider(context.l10n.uiContrast, "contrast", tune.contrast, 0.5, 2.5, format: (v) => v.toStringAsFixed(2)),
           SwitchListTile.adaptive(
-            title: const Text("Auto gain"),
-            subtitle: const Text("Quiet tracks move as much as loud ones"),
+            title: Text(context.l10n.uiAutoGain),
+            subtitle: Text(context.l10n.uiQuietTracksMoveAsMuchAs),
             value: tune.autoGain,
             onChanged: enabled ? (v) => save(tune.set("autoGain", v)) : null,
           ),
         ]),
-        group("Size and motion", [
+        group(context.l10n.uiSizeAndMotion, [
           if (heightApplies)
             slider(
               l10n.visualizerHeight,
@@ -534,7 +535,7 @@ class _StyleEditor extends ConsumerWidget {
             format: _asPercent,
           ),
         ]),
-        group("Shape", [
+        group(context.l10n.uiShape, [
           if (style == VisualizerStyle.curve)
             SwitchListTile.adaptive(
               title: Text(l10n.visualizerSmoothCurve),
@@ -542,23 +543,23 @@ class _StyleEditor extends ConsumerWidget {
               onChanged: enabled ? (v) => save(tune.set("useSplines", v)) : null,
             ),
           if (bars) ...[
-            slider("Bar width", "barWidth", tune.barWidth, 0.2, 1, format: _asPercent),
-            slider("Roundness", "cornerRadius", tune.cornerRadius, 0, 1, format: _asPercent),
+            slider(context.l10n.uiBarWidth, "barWidth", tune.barWidth, 0.2, 1, format: _asPercent),
+            slider(context.l10n.uiRoundness, "cornerRadius", tune.cornerRadius, 0, 1, format: _asPercent),
           ],
           if (style == VisualizerStyle.radial) ...[
-            slider("Ring size", "innerRadius", tune.innerRadius ?? 0.45, 0.2, 0.8, format: _asPercent),
+            slider(context.l10n.uiRingSize, "innerRadius", tune.innerRadius ?? 0.45, 0.2, 0.8, format: _asPercent),
             slider(
-              "Spin",
+              context.l10n.uiSpin,
               "rotation",
               tune.rotation,
               0,
               1.5,
-              format: (v) => v == 0 ? "off" : "${v.toStringAsFixed(1)}x",
+              format: (v) => v == 0 ? context.l10n.uiOff2 : "${v.toStringAsFixed(1)}x",
             ),
           ],
           if (style == VisualizerStyle.particles)
             slider(
-              "Particle size",
+              context.l10n.uiParticleSize,
               "particleSize",
               tune.particleSize,
               0.4,
@@ -599,7 +600,14 @@ class _StyleEditor extends ConsumerWidget {
             ),
           ],
           if (style != VisualizerStyle.particles && style != VisualizerStyle.blob)
-            slider("Glow", "glow", tune.glow, 0, 1, format: (v) => v == 0 ? "off" : _asPercent(v)),
+            slider(
+              context.l10n.uiGlow,
+              "glow",
+              tune.glow,
+              0,
+              1,
+              format: (v) => v == 0 ? context.l10n.uiOff2 : _asPercent(v),
+            ),
         ]),
         Align(
           alignment: Alignment.centerRight,

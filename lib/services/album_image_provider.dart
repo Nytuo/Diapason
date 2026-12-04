@@ -182,7 +182,7 @@ AlbumImageInfo _buildAlbumImage(Ref ref, AlbumImageRequest request, void Functio
       return AlbumImageInfo.empty(request);
     }
 
-    // Only YouTube art can need credentials here (it's relayed by the uploader's
+    // Only YouTube art can need credentials here (it's relayed by the sidecar's
     // proxy); other backends authenticate through the URL itself.
     final imageHeaders = request.item.id.sourceId == YouTubeService.sourceId
         ? aggregate.imageHeaders(request.item)

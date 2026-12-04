@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:io';
 
 import 'package:diapason/services/transfer/desktop_transfer_service.dart';
@@ -43,42 +44,36 @@ class _ImportScreenState extends State<ImportScreen> {
 
     if (!mounted) return;
     setState(() => _importingFiles = false);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(imported == 0 ? "Nothing imported" : "Imported $imported file(s)")));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(imported == 0 ? context.l10n.uiNothingImported : context.l10n.uiImportedFileS(imported))),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Import music")),
+      appBar: AppBar(title: Text(context.l10n.uiImportMusic)),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
-          const Text(
-            "Imported music is copied into Diapason's own folder and appears in your library as a local source. "
-            "The originals are left where they are.",
-          ),
+          Text(context.l10n.uiImportedMusicIsCopiedIntoDiapason),
           const SizedBox(height: 24.0),
 
-          Text("From this device", style: Theme.of(context).textTheme.titleMedium),
+          Text(context.l10n.uiFromThisDevice, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8.0),
           FilledButton.icon(
             onPressed: _importingFiles ? null : _pickFiles,
             icon: _importingFiles
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(TablerIcons.file_import),
-            label: const Text("Choose files"),
+            label: Text(context.l10n.uiChooseFiles),
           ),
 
           const Divider(height: 48.0),
 
-          Text("From Diapason desktop", style: Theme.of(context).textTheme.titleMedium),
+          Text(context.l10n.uiFromDiapasonDesktop, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4.0),
-          const Text(
-            "The desktop app must be open on the same network, offering files.",
-            style: TextStyle(fontSize: 12.0),
-          ),
+          Text(context.l10n.uiTheDesktopAppMustBeOpen, style: TextStyle(fontSize: 12.0)),
           const SizedBox(height: 12.0),
 
           ValueListenableBuilder<TransferState>(
@@ -93,7 +88,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 TransferDone(count: final count) => ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(TablerIcons.circle_check),
-                  title: Text(count == 0 ? "Nothing to import" : "Imported $count file(s)"),
+                  title: Text(count == 0 ? context.l10n.uiNothingToImport : context.l10n.uiImportedFileS2(count)),
                 ),
                 TransferFailed(message: final message) => ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -109,9 +104,9 @@ class _ImportScreenState extends State<ImportScreen> {
             valueListenable: _transfer.peers,
             builder: (context, peers, _) {
               if (peers.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 16.0),
-                  child: Text("Looking for the desktop app…"),
+                  child: Text(context.l10n.uiLookingForTheDesktopApp),
                 );
               }
               return Column(

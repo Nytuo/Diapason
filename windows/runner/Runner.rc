@@ -95,7 +95,12 @@ BEGIN
             VALUE "InternalName", "Diapason" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 fr.nytuo. All rights reserved." "\0"
             VALUE "OriginalFilename", "Diapason.exe" "\0"
+// The data folder is named after this: debug builds get their own.
+#ifdef DIAPASON_DEBUG_BUILD
+            VALUE "ProductName", "Diapason Debug" "\0"
+#else
             VALUE "ProductName", "Diapason" "\0"
+#endif
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

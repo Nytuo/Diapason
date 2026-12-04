@@ -1,6 +1,6 @@
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/services/backends/item_mapper.dart';
-import 'package:diapason/services/uploader/youtube_library_import.dart';
+import 'package:diapason/services/sidecar/youtube_library_import.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

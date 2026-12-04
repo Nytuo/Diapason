@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:diapason/components/TagEditor/cover_search_dialog.dart';
+import 'package:diapason/components/TagEditor/lyrics_search_dialog.dart';
 import 'package:diapason/components/TagEditor/tag_match_dialog.dart';
 import 'package:diapason/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:diapason/components/global_snackbar.dart';
@@ -263,6 +264,16 @@ class TagEditorForm extends StatelessWidget {
 
   Widget _field(TagField f) => _TagTextField(key: ValueKey("${f.name}-$revision"), session: session, field: f);
 
+  Future<void> _searchLyrics(BuildContext context) async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => LyricsSearchDialog(session: session),
+    );
+    if (text == null) return;
+    session.setTrack(0, TagField.lyrics, [text]);
+    onExternalChange();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -282,8 +293,21 @@ class TagEditorForm extends StatelessWidget {
             )
           else
             const SizedBox.shrink()
-        else if (_visible(f))
+        else if (_visible(f)) ...[
           _field(f),
+          if (f == TagField.lyrics && !session.isAlbum && session.canEdit(f, track: 0))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: () => _searchLyrics(context),
+                  icon: const Icon(TablerIcons.microphone_2),
+                  label: Text(l.tagEditorLyricsSearch),
+                ),
+              ),
+            ),
+        ],
     ];
 
     final mb = TagField.values.where((f) => f.isMusicBrainz && _visible(f)).toList();
@@ -335,13 +359,74 @@ class TagEditorForm extends StatelessWidget {
             title: Text(l.tagEditorSectionMusicBrainz),
             children: [for (final f in mb) _field(f)],
           ),
-        if (rg.isNotEmpty)
+        if (rg.isNotEmpty || session.canCalculateReplayGain)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text(l.tagEditorSectionReplayGain),
-            children: [for (final f in rg) _field(f)],
+            children: [
+              if (session.canCalculateReplayGain) _ReplayGainButton(session: session, onCalculated: onExternalChange),
+              for (final f in rg) _field(f),
+              // An album edit has no field per track for these; list what saving will write.
+              if (session.isAlbum)
+                for (final track in session.edited)
+                  if (track[TagField.replayGainTrackGain] case final gain?)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(track[TagField.title] ?? ""),
+                      trailing: Text(gain),
+                    ),
+            ],
           ),
       ],
+    );
+  }
+}
+
+class _ReplayGainButton extends StatefulWidget {
+  const _ReplayGainButton({required this.session, required this.onCalculated});
+
+  final TagEditSession session;
+  final VoidCallback onCalculated;
+
+  @override
+  State<_ReplayGainButton> createState() => _ReplayGainButtonState();
+}
+
+class _ReplayGainButtonState extends State<_ReplayGainButton> {
+  bool _busy = false;
+
+  Future<void> _calculate() async {
+    final l = AppLocalizations.of(context)!;
+    setState(() => _busy = true);
+    try {
+      final measured = await widget.session.calculateReplayGain();
+      widget.onCalculated();
+      final message = l.tagEditorReplayGainDone(measured);
+      GlobalSnackbar.message((_) => message);
+    } catch (e, st) {
+      final message = FriendlyError.report(_log, "Calculating ReplayGain", e, st);
+      GlobalSnackbar.message((_) => message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 12),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          onPressed: _busy ? null : _calculate,
+          icon: _busy
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(TablerIcons.wave_sine),
+          label: Text(_busy ? l.tagEditorReplayGainBusy : l.tagEditorReplayGainCalculate),
+        ),
+      ),
     );
   }
 }
@@ -367,6 +452,7 @@ class _Banner extends StatelessWidget {
           }
         : switch (session.storage) {
             TagStorage.file => l.tagEditorStorageFile,
+            TagStorage.sidecar => l.tagEditorStorageSidecar,
             TagStorage.jellyfin => l.tagEditorStorageJellyfin,
             TagStorage.plex => l.tagEditorStoragePlex,
             TagStorage.none => l.tagEditorReadOnlyNotLoaded,

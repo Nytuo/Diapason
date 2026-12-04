@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'dart:math';
 import 'dart:ui';
@@ -8,6 +9,7 @@ import 'package:diapason/components/Buttons/cta_small.dart';
 import 'package:diapason/components/HomeScreen/home_screen_quick_action_button.dart';
 import 'package:diapason/components/HomeScreen/quick_action_editor.dart';
 import 'package:diapason/components/HomeScreen/show_all_button.dart';
+import 'package:diapason/components/HomeScreen/smart_home.dart';
 import 'package:diapason/components/MusicScreen/item_card.dart';
 import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/components/MusicScreen/music_screen_tab_view.dart';
@@ -20,6 +22,7 @@ import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/models/music_models.dart';
 import 'package:diapason/screens/home_screen_settings_screen.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
+import 'package:diapason/utils/device_form_factor.dart';
 import 'package:diapason/services/music_screen_provider.dart';
 import 'package:diapason/services/queue_service.dart';
 import 'package:diapason/services/quick_actions_service.dart';
@@ -63,6 +66,12 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    // TVs keep the configured sections, which are laid out for a remote control.
+    final tv = DeviceFormFactorDetector.current.isTv;
+    if (!tv) {
+      widget.refresh?.callback = () => unawaited(SmartHome.refresh(ref));
+      return const SmartHome();
+    }
     widget.refresh?.callback = _refresh;
     return RefreshIndicator(
       onRefresh: () async => _refresh(),
@@ -167,6 +176,7 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent>
               ),
             ),
           ],
+          const SliverPadding(padding: EdgeInsets.only(top: 8)),
           /*const SliverPadding(padding: EdgeInsets.only(top: 60)),
           ...[
             // monochrome icon

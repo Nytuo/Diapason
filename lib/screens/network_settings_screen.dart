@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/Buttons/cta_medium.dart';
 import 'package:diapason/components/finamp_app_bar_back_button.dart';
 import 'package:diapason/components/NetworkSettingsScreen/active_network_display.dart';
@@ -54,8 +55,7 @@ class _NetworkSettingsScreenState extends State<NetworkSettingsScreen> {
                   const SizedBox(width: 12.0),
                   Expanded(
                     child: Text(
-                      "No Jellyfin server configured. The address fields below only apply to Jellyfin — "
-                      "other sources have their own local/public address in Sources settings.",
+                      context.l10n.uiNoJellyfinServerConfiguredTheAddress,
                       style: TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   ),

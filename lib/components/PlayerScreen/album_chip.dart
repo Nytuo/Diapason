@@ -86,7 +86,7 @@ class ReleaseDate extends StatelessWidget {
     final releaseDate = ReleaseDateHelper.autoFormat(baseItem);
 
     return Semantics.fromProperties(
-      properties: SemanticsProperties(label: "Release date: $releaseDate", button: true),
+      properties: SemanticsProperties(label: context.l10n.uiReleaseDate("$releaseDate"), button: true),
       excludeSemantics: true,
       container: true,
       child: Padding(

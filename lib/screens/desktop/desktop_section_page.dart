@@ -1,9 +1,7 @@
 import 'package:diapason/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:diapason/components/MusicScreen/sort_and_filter_row.dart';
-import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/music_models.dart';
-import 'package:diapason/screens/desktop/desktop_page_frame.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
 import 'package:diapason/services/music_providers.dart';
@@ -47,7 +45,6 @@ class _DesktopSectionPageState extends ConsumerState<DesktopSectionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DesktopPageHeader(title: config.getTitle(AppLocalizations.of(context)!)),
           if (displayable is FinampSortable)
             SortAndFilterRow(tabType: _contentType, controller: _controller, allowFilters: widget.route.allowFilters),
           Expanded(

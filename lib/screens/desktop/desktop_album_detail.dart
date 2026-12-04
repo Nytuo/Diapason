@@ -1,10 +1,16 @@
+import 'package:diapason/extensions/localizations.dart';
+import 'dart:async';
+
 import 'package:diapason/screens/desktop/desktop_kit.dart';
 import 'package:diapason/components/album_image.dart';
 import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:diapason/components/global_snackbar.dart';
 import 'package:diapason/models/finamp_models.dart';
+import 'package:diapason/l10n/app_localizations.dart';
+import 'package:diapason/menus/album_menu.dart';
 import 'package:diapason/models/jellyfin_models.dart';
+import 'package:diapason/models/music_models.dart';
 import 'package:diapason/models/music_slices.dart';
 import 'package:diapason/screens/artist_screen.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
@@ -67,6 +73,43 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
     );
   }
 
+  /// The tracks, with a header above each disc of a multi-disc album.
+  Widget _trackList(List<BaseItemDto> display, List<BaseItemDto> queue, QueueItemSource source, bool isPlaylist) {
+    final numbered = !isPlaylist && display.every((t) => t.parentIndexNumber != null);
+    final discs = numbered ? {for (final t in display) t.parentIndexNumber!} : const <int>{};
+    final rows = <({int? disc, int index})>[];
+    int? current;
+    for (var i = 0; i < display.length; i++) {
+      final disc = display[i].parentIndexNumber;
+      if (discs.length > 1 && disc != current) {
+        current = disc;
+        rows.add((disc: disc, index: i));
+      }
+      rows.add((disc: null, index: i));
+    }
+    return SliverList.builder(
+      itemCount: rows.length,
+      itemBuilder: (context, row) {
+        final (:disc, :index) = rows[row];
+        if (disc != null) {
+          return _DiscHeader(
+            disc: disc,
+            first: row == 0,
+            album: parent,
+            tracks: display.where((t) => t.parentIndexNumber == disc).toList(),
+          );
+        }
+        return DesktopTrackRow(
+          item: display[index],
+          index: index,
+          queue: queue,
+          source: source,
+          showNumber: !isPlaylist,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = DesktopThemeScope.of(context);
@@ -102,7 +145,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
         } else {
           await queueService.addToQueue(slice);
         }
-        GlobalSnackbar.message((c) => next ? "Playing next" : "Added to queue", isConfirmation: true);
+        GlobalSnackbar.message((c) => next ? c.l10n.uiPlayingNext : c.l10n.uiAddedToQueue, isConfirmation: true);
       } catch (e) {
         GlobalSnackbar.error(e);
       }
@@ -123,8 +166,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    DesktopDetailBackButton(color: p.textSecondary),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 12),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -151,7 +193,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                isPlaylist ? "PLAYLIST" : "ALBUM",
+                                isPlaylist ? context.l10n.uiPlaylist : context.l10n.uiAlbum,
                                 style: TextStyle(
                                   color: p.accent,
                                   fontSize: 11,
@@ -161,7 +203,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                parent.name ?? "Unknown",
+                                parent.name ?? context.l10n.uiUnknown,
                                 style: TextStyle(
                                   color: p.textPrimary,
                                   fontSize: 34,
@@ -182,7 +224,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
                                     ),
                                     onPressed: () => play(shuffle: false),
                                     icon: const Icon(TablerIcons.player_play_filled, size: 18),
-                                    label: const Text("Play"),
+                                    label: Text(context.l10n.uiPlay),
                                   ),
                                   const SizedBox(width: 12),
                                   OutlinedButton.icon(
@@ -192,23 +234,23 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
                                     ),
                                     onPressed: () => play(shuffle: true),
                                     icon: const Icon(TablerIcons.arrows_shuffle, size: 18),
-                                    label: const Text("Shuffle"),
+                                    label: Text(context.l10n.uiShuffle),
                                   ),
                                   const SizedBox(width: 12),
                                   IconButton(
-                                    tooltip: "Play next",
+                                    tooltip: context.l10n.uiPlayNext,
                                     color: p.textSecondary,
                                     icon: const Icon(TablerIcons.player_track_next, size: 20),
                                     onPressed: () => enqueue(next: true),
                                   ),
                                   IconButton(
-                                    tooltip: "Add to queue",
+                                    tooltip: context.l10n.uiAddToQueue,
                                     color: p.textSecondary,
                                     icon: const Icon(TablerIcons.playlist_add, size: 20),
                                     onPressed: () => enqueue(next: false),
                                   ),
                                   IconButton(
-                                    tooltip: "More",
+                                    tooltip: context.l10n.uiMore2,
                                     color: p.textSecondary,
                                     icon: const Icon(TablerIcons.dots, size: 20),
                                     onPressed: () => openItemMenu(context: context, item: parent),
@@ -225,6 +267,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
           if (isPlaylist)
             SliverToBoxAdapter(
               child: Padding(
@@ -238,7 +281,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
                         style: TextStyle(color: p.textPrimary, fontSize: 13),
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: "Search in playlist",
+                          hintText: context.l10n.uiSearchInPlaylist,
                           hintStyle: TextStyle(color: p.textTertiary),
                           prefixIcon: Icon(TablerIcons.search, size: 16, color: p.textTertiary),
                           filled: true,
@@ -269,11 +312,7 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
               ),
             )
           else
-            SliverList.builder(
-              itemCount: display.length,
-              itemBuilder: (context, i) =>
-                  DesktopTrackRow(item: display[i], index: i, queue: queue, source: source, showNumber: !isPlaylist),
-            ),
+            _trackList(display, queue, source, isPlaylist),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),
@@ -281,19 +320,60 @@ class _DesktopAlbumDetailState extends ConsumerState<DesktopAlbumDetail> {
   }
 }
 
-class DesktopDetailBackButton extends StatelessWidget {
-  const DesktopDetailBackButton({super.key, required this.color});
+class _DiscHeader extends StatelessWidget {
+  const _DiscHeader({required this.disc, required this.first, required this.album, required this.tracks});
 
-  final Color color;
+  final int disc;
+  final bool first;
+  final BaseItemDto album;
+  final List<BaseItemDto> tracks;
 
   @override
   Widget build(BuildContext context) {
-    if (!(Navigator.of(context).canPop())) return const SizedBox.shrink();
-    return TextButton.icon(
-      style: TextButton.styleFrom(foregroundColor: color),
-      onPressed: () => Navigator.of(context).maybePop(),
-      icon: const Icon(TablerIcons.chevron_left, size: 18),
-      label: const Text("Back"),
+    final p = DesktopThemeScope.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final source = QueueItemSource.fromBaseItem(album);
+    void play() => unawaited(
+      GetIt.instance<QueueService>().startPlayback(items: tracks, source: source, order: FinampPlaybackOrder.linear),
+    );
+    void menu() => unawaited(
+      showModalAlbumMenu(
+        context: context,
+        album: AlbumDisc(album, tracks: tracks),
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onSecondaryTap: menu,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(24, first ? 0 : 24, 24, 8),
+        child: Row(
+          children: [
+            Icon(TablerIcons.disc, size: 18, color: p.textSecondary),
+            const SizedBox(width: 10),
+            Text(
+              l10n.discNumber(disc),
+              style: TextStyle(color: p.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Divider(color: p.borderSubtle)),
+            IconButton(
+              tooltip: l10n.playButtonLabel,
+              iconSize: 16,
+              color: p.textSecondary,
+              icon: const Icon(TablerIcons.player_play),
+              onPressed: play,
+            ),
+            IconButton(
+              tooltip: l10n.moreActionsOnAlbumDisc,
+              iconSize: 16,
+              color: p.textSecondary,
+              icon: const Icon(TablerIcons.dots),
+              onPressed: menu,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

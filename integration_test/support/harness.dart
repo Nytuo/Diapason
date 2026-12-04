@@ -6,7 +6,7 @@ import 'package:diapason/components/Buttons/cta_huge.dart';
 import 'package:diapason/screens/sources_settings_screen.dart';
 import 'package:diapason/screens/cache_settings_screen.dart';
 import 'package:diapason/screens/scrobbling_settings_screen.dart';
-import 'package:diapason/screens/uploader_settings_screen.dart';
+import 'package:diapason/screens/sidecar_settings_screen.dart';
 import 'package:diapason/screens/connect_screen.dart';
 import 'package:diapason/screens/wrapped_screen.dart';
 import 'package:diapason/screens/radio_screen.dart';
@@ -65,14 +65,14 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import '../../test/support/fake_mpd.dart';
 import '../../test/support/fake_ytdlp.dart';
-import '../../test/support/mock_uploader.dart';
+import '../../test/support/mock_sidecar.dart';
 import '../../test/support/mock_subsonic.dart';
 
 late MockSubsonicServer navidrome;
 late Uri serverUrl;
 late Directory scratch;
 late FakeYtDlp fakeYtDlp;
-late MockUploader uploader;
+late MockSidecar sidecar;
 late FakeMpd mpd;
 late HttpServer plex;
 late void Function() installThemeWarningFilter;
@@ -99,8 +99,8 @@ void installHarness() {
     navidrome = MockSubsonicServer(audio: await _longSilence(scratch));
     serverUrl = await navidrome.start();
 
-    uploader = MockUploader();
-    await uploader.start();
+    sidecar = MockSidecar();
+    await sidecar.start();
     mpd = await FakeMpd.start();
     mpd.replies['config'] = ['music_directory: /srv/music'];
     mpd.replies['list album group albumartist'] = ['AlbumArtist: Mpd Artist', 'Album: Mpd Album'];
@@ -142,7 +142,7 @@ void installHarness() {
 
   tearDownAll(() async {
     await navidrome.stop();
-    await uploader.stop();
+    await sidecar.stop();
     await mpd.stop();
     await plex.close(force: true);
     if (scratch.existsSync()) await scratch.delete(recursive: true);
@@ -173,6 +173,7 @@ Future<void> launch(WidgetTester tester, {bool signedOut = false, bool ytDlpOffe
   GetIt.instance.registerSingleton(ProviderContainer(parent: container));
   await tester.pumpWidget(app.Finamp());
   await tester.pump();
+  await skipSetupAssistant(tester);
   if (signedOut) return;
   await tester.settle();
   if (find.byType(LoginScreen).evaluate().isNotEmpty) {
@@ -369,7 +370,7 @@ final screenRoutes = <String, String>{
   'SourcesSettingsScreen': SourcesSettingsScreen.routeName,
   'CacheSettingsScreen': CacheSettingsScreen.routeName,
   'ScrobblingSettingsScreen': ScrobblingSettingsScreen.routeName,
-  'UploaderSettingsScreen': UploaderSettingsScreen.routeName,
+  'SidecarSettingsScreen': SidecarSettingsScreen.routeName,
   'ConnectScreen': ConnectScreen.routeName,
   'WrappedScreen': WrappedScreen.routeName,
   'RadioScreen': RadioScreen.routeName,
@@ -482,4 +483,13 @@ Future<void> exploreTop(
   }
   navigator.popUntil((r) => identical(r, start) || r.isFirst);
   await tester.settle();
+}
+
+/// A fresh install opens the setup assistant, whose background never settles: leave it for the plain sign-in.
+Future<void> skipSetupAssistant(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 1));
+  final skip = find.byKey(const ValueKey('onboarding-skip'));
+  if (skip.evaluate().isEmpty) return;
+  await tester.tap(skip);
+  await tester.pump(const Duration(seconds: 1));
 }

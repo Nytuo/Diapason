@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/screens/artist_screen.dart';
@@ -42,7 +43,7 @@ class _SimilarArtistsSectionState extends State<SimilarArtistsSection> {
 
     if (!mounted) return;
     if (tracks.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Couldn't find anything by $name.")));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.uiCouldnTFindAnythingBy(name))));
       return;
     }
 
@@ -69,7 +70,10 @@ class _SimilarArtistsSectionState extends State<SimilarArtistsSection> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-              child: Text("Artists like ${widget.seedArtist}", style: Theme.of(context).textTheme.titleMedium),
+              child: Text(
+                context.l10n.uiArtistsLike(widget.seedArtist),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             SizedBox(
               height: 44,

@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/screens/desktop/desktop_theme.dart';
@@ -54,7 +55,7 @@ class _DesktopFoldersState extends State<DesktopFolders> {
         type: QueueItemSourceType.allTracks,
         name: QueueItemSourceName(
           type: QueueItemSourceNameType.preTranslated,
-          pretranslatedName: _stack.isEmpty ? "Folder" : _stack.last.name,
+          pretranslatedName: _stack.isEmpty ? context.l10n.uiFolder : _stack.last.name,
         ),
         id: _stack.isEmpty ? "folders" : _stack.last.id.raw,
       ),
@@ -80,13 +81,13 @@ class _DesktopFoldersState extends State<DesktopFolders> {
                 }
                 if (snapshot.hasError) {
                   return Center(
-                    child: Text("Failed to load folder", style: TextStyle(color: p.textSecondary)),
+                    child: Text(context.l10n.uiFailedToLoadFolder, style: TextStyle(color: p.textSecondary)),
                   );
                 }
                 final items = snapshot.data ?? [];
                 if (items.isEmpty) {
                   return Center(
-                    child: Text("Empty folder", style: TextStyle(color: p.textTertiary)),
+                    child: Text(context.l10n.uiEmptyFolder, style: TextStyle(color: p.textTertiary)),
                   );
                 }
                 return ListView.builder(
@@ -101,7 +102,7 @@ class _DesktopFoldersState extends State<DesktopFolders> {
                         color: track ? p.textSecondary : p.accent,
                       ),
                       title: Text(
-                        item.name ?? "Unknown",
+                        item.name ?? context.l10n.uiUnknown,
                         style: TextStyle(color: p.textPrimary, fontSize: 14),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

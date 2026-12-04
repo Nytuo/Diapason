@@ -27,10 +27,7 @@ class DownloadLocationDeleteDialog extends StatelessWidget {
               var fileDownloads = GetIt.instance<DownloadsService>().getDownloadsForLocation(id, true);
               if (fileDownloads.isNotEmpty) {
                 Navigator.of(context).pop();
-                GlobalSnackbar.message(
-                  (_) =>
-                      "Could not delete download location - unexpected downloads found in location.  Try running a downloads repair.",
-                );
+                GlobalSnackbar.message((c) => c.l10n.uiCouldNotDeleteDownloadLocationUnexpected);
               } else {
                 FinampSettingsHelper.deleteDownloadLocation(id);
                 Navigator.of(context).pop();

@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/utils/platform.dart';
 
 import 'package:diapason/components/global_snackbar.dart';
@@ -22,13 +23,13 @@ class ShareLinkMenuEntry extends StatelessWidget implements HideableMenuEntry {
   Widget build(BuildContext context) {
     return MenuEntry(
       icon: TablerIcons.share,
-      title: _copyInstead ? "Copy link" : "Share link",
+      title: _copyInstead ? context.l10n.uiCopyLink : context.l10n.uiShareLink,
       onTap: () async {
         final text = ShareLinks.shareText(baseItem);
         if (_copyInstead) {
           await Clipboard.setData(ClipboardData(text: ShareLinks.linkFor(baseItem).toString()));
           if (context.mounted) Navigator.pop(context);
-          GlobalSnackbar.message((_) => "Link copied");
+          GlobalSnackbar.message((c) => c.l10n.uiLinkCopied);
           return;
         }
         final box = context.findRenderObject() as RenderBox?;

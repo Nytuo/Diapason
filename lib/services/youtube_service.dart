@@ -4,7 +4,7 @@ import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/services/backends/item_mapper.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:diapason/services/friendly_error.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
 import 'package:diapason/services/youtube/yt_entry.dart';
 import 'package:diapason/services/youtube/ytdlp_errors.dart';
@@ -39,15 +39,15 @@ class YouTubeService {
 
   final ItemMapper _map = ItemMapper(sourceId);
 
-  UploaderClient get _uploader => GetIt.instance<UploaderClient>();
+  SidecarClient get _sidecar => GetIt.instance<SidecarClient>();
   LocalYtDlpService get _local => GetIt.instance<LocalYtDlpService>();
   YouTubeAvailability get _availability => GetIt.instance<YouTubeAvailability>();
 
   YouTubeSource get source => _availability.source;
 
-  bool get usesProxy => source == YouTubeSource.uploader;
+  bool get usesProxy => source == YouTubeSource.sidecar;
 
-  Map<String, String> get imageHeaders => usesProxy ? _uploader.authHeaders : const {};
+  Map<String, String> get imageHeaders => usesProxy ? _sidecar.authHeaders : const {};
 
   static const _blockCooldown = Duration(minutes: 10);
   DateTime? _blockedUntil;
@@ -68,14 +68,14 @@ class YouTubeService {
   Future<T> _viaSource<T>(
     String what, {
     required Future<T> Function(LocalYtDlpService local) local,
-    required Future<T> Function(UploaderClient uploader) uploader,
+    required Future<T> Function(SidecarClient sidecar) sidecar,
   }) async {
     try {
       switch (source) {
         case YouTubeSource.local:
           return await local(_local);
-        case YouTubeSource.uploader:
-          return await uploader(_uploader);
+        case YouTubeSource.sidecar:
+          return await sidecar(_sidecar);
         case YouTubeSource.none:
           final problems = GetIt.instance<YouTubeAvailability>().status.value.problems;
           throw YouTubeUnavailable(
@@ -111,7 +111,7 @@ class YouTubeService {
       final entries = await _viaSource(
         "search",
         local: (l) => l.search(trimmed, limit: limit),
-        uploader: (u) => u.ytSearch(trimmed, limit: limit),
+        sidecar: (u) => u.ytSearch(trimmed, limit: limit),
       );
       return entries.map(_toItem).toList();
     } catch (_) {
@@ -129,7 +129,7 @@ class YouTubeService {
       final entry = await _viaSource(
         "lookup",
         local: (l) => l.lookup(id),
-        uploader: (u) async => (await u.ytSearch(id, limit: 1)).firstOrNull,
+        sidecar: (u) async => (await u.ytSearch(id, limit: 1)).firstOrNull,
       );
       return entry == null ? null : _toItem(entry);
     } catch (_) {
@@ -141,7 +141,7 @@ class YouTubeService {
   Future<List<BaseItemDto>> relatedTracks(BaseItemDto item) async {
     try {
       final id = item.id.nativeId;
-      final entries = await _viaSource("related", local: (l) => l.related(id), uploader: (u) => u.ytRelated(id));
+      final entries = await _viaSource("related", local: (l) => l.related(id), sidecar: (u) => u.ytRelated(id));
       return entries.map(_toItem).toList();
     } catch (_) {
       return const [];
@@ -149,10 +149,10 @@ class YouTubeService {
   }
 
   Uri? thumbnail(BaseItemDto item) => usesProxy
-      ? _uploader.ytThumbnail(item.id.nativeId)
+      ? _sidecar.ytThumbnail(item.id.nativeId)
       : Uri.parse("https://i.ytimg.com/vi/${item.id.nativeId}/mqdefault.jpg");
 
-  /// The address to play [item] from. Throws the reason (the uploader's own message when it's the one that can't
+  /// The address to play [item] from. Throws the reason (the sidecar's own message when it's the one that can't
   /// serve it) instead of returning null.
   Future<YouTubeStream> resolveStream(BaseItemDto item) {
     // Decided on arrival, before any waiting, so a burst is counted in the order it was requested.
@@ -160,7 +160,7 @@ class YouTubeService {
     return _limitStreamLookups(() => _resolveStream(item, probe: probe));
   }
 
-  // Queueing a whole list resolves every track at once. The uploader runs yt-dlp for each lookup with only a couple in
+  // Queueing a whole list resolves every track at once. The sidecar runs yt-dlp for each lookup with only a couple in
   // parallel and gives up after ~45 s, so a burst times out and trips YouTube's rate limiting. Wait here instead.
   static const _probesPerBurst = 1;
   static const _burstGap = Duration(seconds: 3);
@@ -206,10 +206,10 @@ class YouTubeService {
         final s = await l.streamUrl(id);
         return YouTubeStream(s.url, s.ext);
       },
-      uploader: (u) async {
+      sidecar: (u) async {
         // Building a queue resolves every track in one go. Check only the first few (the ones about to play) so the
-        // uploader isn't flooded and starting playback doesn't wait on the whole list. The rest use their address
-        // as is; the player fetches it when it gets there, and the uploader looks it up then.
+        // sidecar isn't flooded and starting playback doesn't wait on the whole list. The rest use their address
+        // as is; the player fetches it when it gets there, and the sidecar looks it up then.
         if (probe) await u.probeStream(id);
         return YouTubeStream(u.ytStream(id), null, headers: u.authHeaders);
       },
@@ -229,10 +229,10 @@ class YouTubeService {
       await _viaSource<void>(
         "probe '${item.name}'",
         local: (l) => l.streamUrl(item.id.nativeId),
-        uploader: (u) async {
+        sidecar: (u) async {
           final caps = await u.capabilities();
-          if (!caps.reachable) throw UploaderException(caps.problem ?? "The uploader can't be reached.");
-          if (!caps.ytdlp) throw const YouTubeUnavailable("The uploader's YouTube feature is off.");
+          if (!caps.reachable) throw SidecarException(caps.problem ?? "The sidecar can't be reached.");
+          if (!caps.ytdlp) throw const YouTubeUnavailable("The sidecar's YouTube feature is off.");
         },
       );
       return null;
@@ -287,7 +287,7 @@ class YouTubeService {
       final entries = await _viaSource(
         "hits",
         local: (l) => l.playlist(_chartUrl, limit: 30),
-        uploader: (u) => u.ytTrending(limit: 30),
+        sidecar: (u) => u.ytTrending(limit: 30),
       );
       return entries.map(_toItem).toList();
     } catch (_) {
@@ -300,7 +300,7 @@ class YouTubeService {
       final entries = await _viaSource(
         "new releases",
         local: (l) => l.search(_newMusicQuery),
-        uploader: (u) => u.ytSearch(_newMusicQuery, limit: 20),
+        sidecar: (u) => u.ytSearch(_newMusicQuery, limit: 20),
       );
       return entries.map(_toItem).toList();
     } catch (_) {

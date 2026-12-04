@@ -1,3 +1,6 @@
+import 'package:diapason/screens/tv/ui/tv_library.dart';
+import 'package:diapason/screens/tv/ui/tv_shell.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/mobile_ambient_theme.dart';
 import 'package:diapason/services/shortcuts/shortcut_service.dart';
 import 'dart:async';
@@ -12,6 +15,10 @@ import 'package:diapason/utils/platform.dart';
 import 'package:diapason/components/AddToPlaylistScreen/new_playlist_dialog.dart';
 import 'package:diapason/components/HomeScreen/finamp_music_screen_header.dart';
 import 'package:diapason/components/HomeScreen/home_screen_content.dart';
+import 'package:diapason/components/HomeScreen/music_nav.dart';
+import 'package:diapason/screens/radio_screen.dart';
+import 'package:diapason/screens/smart_playlists_screen.dart';
+import 'package:diapason/utils/device_form_factor.dart';
 import 'package:diapason/components/MusicScreen/artist_type_selection_row.dart';
 import 'package:diapason/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:diapason/components/MusicScreen/sort_and_filter_row.dart';
@@ -105,25 +112,12 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     setState(() {});
   }
 
-  void _buildTabController() {
+  void _buildTabController(List<ContentType> tabs) {
     _tabController?.removeListener(_tabIndexCallback);
     _tabController?.dispose();
 
-    if (widget.singleTabConfig != null) {
-      _tabController = TabController(length: 1, vsync: this, initialIndex: 0);
-    } else {
-      final tabs = ref
-          .watch(finampSettingsProvider.tabOrder)
-          .where((x) => x.isTab && x.isAvailableHere)
-          .where((e) => ref.watch(finampSettingsProvider.select((value) => value.value?.showTabs[e])) ?? false)
-          .where((e) => e != ContentType.youtube || ref.watch(youTubeAvailableProvider));
-
-      _tabController = TabController(
-        length: tabs.length,
-        vsync: this,
-        initialIndex: widget.initialTab == null ? 0 : tabs.toList().indexOf(widget.initialTab!),
-      );
-    }
+    final initial = widget.initialTab == null ? 0 : tabs.indexOf(widget.initialTab!);
+    _tabController = TabController(length: tabs.length, vsync: this, initialIndex: initial < 0 ? 0 : initial);
 
     _tabController!.addListener(_tabIndexCallback);
   }
@@ -131,12 +125,14 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
   @override
   void initState() {
     super.initState();
+    // The TV shell does its own asking.
+    if (DeviceFormFactorDetector.current.isTv) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(AnalyticsConsentDialog.showIfNeeded(context));
     });
     // Android is sideloaded, so check GitHub for a newer APK on launch when the
     // user hasn't opted out. Runs after first frame so it never blocks startup.
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid && UpdaterPrefs.automaticCheckAllowed) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!await UpdaterPrefs.isAutoCheckEnabled()) return;
         if (mounted) await checkForUpdatesInteractive(context);
@@ -217,7 +213,7 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
         tooltip: AppLocalizations.of(context)!.newPlaylist,
         onPressed: () async {
           if (GetIt.instance<AggregateBackend>().playlistCapableSources.isEmpty) {
-            GlobalSnackbar.message((_) => "No configured source supports creating playlists.");
+            GlobalSnackbar.message((c) => c.l10n.uiNoConfiguredSourceSupportsCreatingPlaylists);
             return;
           }
           final result = await showDialog<(Future<BaseItemId>, String?)?>(
@@ -246,13 +242,17 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    if (_tabController == null) {
-      _buildTabController();
+    if (DeviceFormFactorDetector.current.isTv) {
+      final section = widget.singleTabConfig;
+      if (section == null) return const TvShell();
+      // Saved queues are not covers or tracks; they keep the ordinary list.
+      if (section.base is! QueuesHomeSection) return TvSectionPage(section: section);
     }
     ref.watch(FinampUserHelper.finampCurrentUserProvider);
     // Get the filtered tab or the tabs from the user's tab order,
     // and filter them to only include enabled tabs
-    final sortedTabs = widget.singleTabConfig != null
+    final grouped = widget.singleTabConfig == null;
+    final availableTabs = widget.singleTabConfig != null
         ? [
             switch (widget.singleTabConfig!.base) {
               QueuesHomeSection() => ContentType.home,
@@ -264,21 +264,23 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
             final saved = ref.watch(finampSettingsProvider.tabOrder);
             final order = [...saved, ...DefaultSettings.tabOrder.where((tab) => !saved.contains(tab))];
 
-            // YouTube only appears when yt-dlp is usable (locally on desktop, or via the uploader).
+            // YouTube only appears when yt-dlp is usable (locally on desktop, or via the sidecar).
             final youTubeAvailable = ref.watch(youTubeAvailableProvider);
             return order.where(
               (tab) =>
+                  tab.isTab &&
                   (tab != ContentType.youtube || youTubeAvailable) &&
                   tab.isAvailableHere &&
                   (ref.watch(finampSettingsProvider.showTabs(tab)) ?? DefaultSettings.showTabs[tab] ?? false),
             );
           }();
+    final sortedTabs = grouped ? MusicNavGroup.arrange(availableTabs) : availableTabs.toList();
 
-    if (sortedTabs.length != _tabController?.length) {
+    if (sortedTabs.isNotEmpty && sortedTabs.length != _tabController?.length) {
       _musicScreenLogger.info(
         "Rebuilding MusicScreen tab controller (${sortedTabs.length} != ${_tabController?.length})",
       );
-      _buildTabController();
+      _buildTabController(sortedTabs);
     }
 
     if (sortedTabs.isEmpty) {
@@ -288,6 +290,20 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
     }
 
     refreshMap[sortedTabs.elementAt(_tabController!.index)] = MusicRefreshCallback();
+
+    final showNavBar = grouped && sortedTabs.map(MusicNavGroup.of).toSet().length > 1;
+    final links = <MusicNavLink>[
+      if (grouped)
+        ...switch (MusicNavGroup.of(sortedTabs[_tabController!.index])) {
+          MusicNavGroup.explore => [
+            (label: context.l10n.radioStationsTitle, icon: TablerIcons.radio, routeName: RadioScreen.routeName),
+          ],
+          MusicNavGroup.playlists => [
+            (label: context.l10n.uiSmartPlaylists, icon: TablerIcons.bolt, routeName: SmartPlaylistsScreen.routeName),
+          ],
+          _ => const <MusicNavLink>[],
+        },
+    ];
 
     return PopScope(
       canPop: !isSearching,
@@ -302,6 +318,8 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
           singleTabConfig: widget.singleTabConfig,
           sortedTabs: sortedTabs.toList(),
           tabController: _tabController,
+          grouped: grouped,
+          links: links,
           onSearch: () => setState(() {
             isSearching = true;
             searchAll = true;
@@ -332,7 +350,16 @@ class _MusicScreenState extends ConsumerState<MusicScreen> with TickerProviderSt
           textEditingController: textEditingController,
           isSearching: isSearching,
         ),
-        bottomNavigationBar: NowPlayingBar(),
+        bottomNavigationBar: showNavBar
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // The bar below takes care of the home indicator.
+                  MediaQuery.removePadding(context: context, removeBottom: true, child: const NowPlayingBar()),
+                  MusicNavBar(tabs: sortedTabs, controller: _tabController!),
+                ],
+              )
+            : const NowPlayingBar(),
         drawerEnableOpenDragGesture: widget.showHeader,
         drawer: widget.showHeader ? const MusicScreenDrawer() : null,
         floatingActionButton: Padding(

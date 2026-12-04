@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 import 'package:diapason/utils/platform.dart';
 
@@ -84,7 +85,7 @@ Future<void> showOutputMenu({required BuildContext context, bool usePlayerTheme 
         SliverStickyHeader(
           header: Padding(
             padding: const EdgeInsets.only(top: 10.0, bottom: 4.0, left: 16.0, right: 16.0),
-            child: Text("Play on", style: Theme.of(context).textTheme.titleMedium),
+            child: Text(context.l10n.uiPlayOn, style: Theme.of(context).textTheme.titleMedium),
           ),
           sliver: MenuMask(height: OutputMenuHeader.defaultHeight, child: const ConnectDeviceList()),
         ),

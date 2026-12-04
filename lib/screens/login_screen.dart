@@ -1,3 +1,5 @@
+import 'package:diapason/utils/device_form_factor.dart';
+import 'package:diapason/screens/tv/ui/tv_screen.dart';
 import 'package:diapason/components/Buttons/simple_button.dart';
 import 'package:diapason/components/LoginScreen/login_flow.dart';
 import 'package:diapason/screens/language_selection_screen.dart';
@@ -15,6 +17,7 @@ class LoginScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (DeviceFormFactorDetector.current.isTv) return TvScreen(child: LoginFlow(jellyfinOnly: jellyfinOnly));
     return Theme(
       data: Theme.of(context).copyWith(
         bottomSheetTheme: const BottomSheetThemeData(

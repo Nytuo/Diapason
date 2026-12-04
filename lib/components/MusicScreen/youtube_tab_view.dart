@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/MusicScreen/youtube_results.dart';
 import 'package:diapason/components/YtDlp/youtube_setup_view.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
@@ -44,7 +45,7 @@ class _YouTubeTabViewState extends ConsumerState<YouTubeTabView> {
               if (value.isEmpty && _active.isNotEmpty) _clear();
             },
             decoration: InputDecoration(
-              hintText: "Search YouTube or paste a link",
+              hintText: context.l10n.uiSearchYoutubeOrPasteALink,
               prefixIcon: const Icon(TablerIcons.search),
               suffixIcon: IconButton(icon: const Icon(TablerIcons.arrow_right), onPressed: _search),
               border: const OutlineInputBorder(),

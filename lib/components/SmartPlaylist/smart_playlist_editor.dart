@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/models/smart_playlist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -29,7 +30,7 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
         widget.existing?.copy() ??
         SmartPlaylist(
           id: "smart-${DateTime.now().microsecondsSinceEpoch}",
-          name: "New Smart Playlist",
+          name: context.l10n.uiNewSmartPlaylist,
           rules: [SmartRule(field: SmartField.artist, op: SmartOp.contains, value: "")],
         );
     _nameController = TextEditingController(text: _draft.name);
@@ -47,7 +48,7 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
-      title: Text(widget.existing == null ? "New Smart Playlist" : "Edit Smart Playlist"),
+      title: Text(widget.existing == null ? context.l10n.uiNewSmartPlaylist : context.l10n.uiEditSmartPlaylist),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -57,23 +58,23 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
             children: [
               TextField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: "Name"),
+                decoration: InputDecoration(labelText: context.l10n.uiName),
                 onChanged: (v) => _draft.name = v,
               ),
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text("Match"),
+                  Text(context.l10n.uiMatch),
                   const SizedBox(width: 12),
                   SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: true, label: Text("All")),
-                      ButtonSegment(value: false, label: Text("Any")),
+                    segments: [
+                      ButtonSegment(value: true, label: Text(context.l10n.uiAll2)),
+                      ButtonSegment(value: false, label: Text(context.l10n.uiAny)),
                     ],
                     selected: {_draft.matchAll},
                     onSelectionChanged: (s) => setState(() => _draft.matchAll = s.first),
                   ),
-                  const Text("  of the rules"),
+                  Text(context.l10n.uiOfTheRules),
                 ],
               ),
               const SizedBox(height: 12),
@@ -85,13 +86,13 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
                     () => _draft.rules.add(SmartRule(field: SmartField.title, op: SmartOp.contains, value: "")),
                   ),
                   icon: const Icon(TablerIcons.plus, size: 18),
-                  label: const Text("Add rule"),
+                  label: Text(context.l10n.uiAddRule),
                 ),
               ),
               const Divider(),
               Row(
                 children: [
-                  const Text("Sort by"),
+                  Text(context.l10n.uiSortBy),
                   const SizedBox(width: 12),
                   DropdownButton<SmartSort>(
                     value: _draft.sort,
@@ -100,7 +101,7 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
                   ),
                   const Spacer(),
                   IconButton(
-                    tooltip: _draft.descending ? "Descending" : "Ascending",
+                    tooltip: _draft.descending ? context.l10n.uiDescending : context.l10n.uiAscending,
                     onPressed: () => setState(() => _draft.descending = !_draft.descending),
                     icon: Icon(_draft.descending ? TablerIcons.sort_descending : TablerIcons.sort_ascending),
                   ),
@@ -108,7 +109,7 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
               ),
               Row(
                 children: [
-                  const Text("Limit"),
+                  Text(context.l10n.uiLimit),
                   const SizedBox(width: 12),
                   SizedBox(
                     width: 100,
@@ -126,13 +127,15 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text("Cancel")),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.l10n.uiCancel)),
         FilledButton(
           onPressed: () {
-            _draft.name = _nameController.text.trim().isEmpty ? "Smart Playlist" : _nameController.text.trim();
+            _draft.name = _nameController.text.trim().isEmpty
+                ? context.l10n.uiSmartPlaylist
+                : _nameController.text.trim();
             Navigator.of(context).pop(_draft);
           },
-          child: const Text("Save"),
+          child: Text(context.l10n.uiSave),
         ),
       ],
       backgroundColor: theme.colorScheme.surfaceContainerHigh,
@@ -172,9 +175,9 @@ class _SmartPlaylistEditorDialogState extends State<_SmartPlaylistEditorDialog> 
                     isExpanded: true,
                     value: (rule.value.toLowerCase() == "true" || rule.value.toLowerCase() == "yes") ? "true" : "false",
                     onChanged: (v) => setState(() => rule.value = v!),
-                    items: const [
-                      DropdownMenuItem(value: "true", child: Text("Yes")),
-                      DropdownMenuItem(value: "false", child: Text("No")),
+                    items: [
+                      DropdownMenuItem(value: "true", child: Text(context.l10n.uiYes)),
+                      DropdownMenuItem(value: "false", child: Text(context.l10n.uiNo)),
                     ],
                   )
                 : _RuleValueField(key: ObjectKey(rule), rule: rule),

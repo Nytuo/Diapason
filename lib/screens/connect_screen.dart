@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/connect_devices.dart';
 import 'package:diapason/services/connect/connect_service.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +21,7 @@ class ConnectScreen extends StatelessWidget {
         title: const Text("Diapason Connect"),
         actions: [
           IconButton(
-            tooltip: "Look again",
+            tooltip: context.l10n.uiLookAgain,
             icon: const Icon(TablerIcons.refresh),
             onPressed: () async {
               await _connect.stopDiscovery();
@@ -34,12 +35,7 @@ class ConnectScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Text(
-                "Pick a device to play there. The whole app then controls it, like a remote: play, pause, skip, "
-                "queue, lyrics. You can also do this from the devices button of the player.\n\n"
-                "Other devices need Diapason open, on the same Wi-Fi, with the same accounts.",
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              child: Text(context.l10n.uiPickADeviceToPlayThere, style: Theme.of(context).textTheme.bodyMedium),
             ),
           ),
           const ConnectDeviceList(),

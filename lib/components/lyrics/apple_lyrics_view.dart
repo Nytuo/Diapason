@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:audio_service/audio_service.dart';
 import 'package:diapason/components/lyrics/lyric_text.dart';
 import 'package:diapason/models/jellyfin_models.dart';
+import 'package:diapason/services/lyrics/lyric_clock.dart';
 import 'package:diapason/services/lyrics/lyrics_extras.dart';
 import 'package:diapason/services/progress_state_stream.dart';
 import 'package:flutter/foundation.dart';
@@ -177,11 +178,9 @@ class _AppleLyricsViewState extends State<AppleLyricsView> with SingleTickerProv
   Duration _lastTick = Duration.zero;
   StreamSubscription<ProgressState>? _progress;
 
-  // Playback position, extrapolated between position updates.
-  int _basePositionMicros = 0;
-  final _sinceBase = Stopwatch();
-  bool _playing = false;
-  double _speed = 1;
+  // Playback position, running smoothly between the player's reports.
+  final _clock = LyricClock();
+  bool get _playing => _clock.playing;
 
   // Layout: row heights from the last paint, and the springs moving them.
   List<double> _heights = const [];
@@ -255,24 +254,16 @@ class _AppleLyricsViewState extends State<AppleLyricsView> with SingleTickerProv
   }
 
   void _onProgress(ProgressState state) {
-    _basePositionMicros = state.position.inMicroseconds;
-    _sinceBase
-      ..reset()
-      ..start();
-    _playing = state.playbackState.playing && state.playbackState.processingState == AudioProcessingState.ready;
-    _speed = state.playbackState.speed <= 0 ? 1 : state.playbackState.speed;
+    _clock.report(
+      state.position.inMicroseconds,
+      playing: state.playbackState.playing && state.playbackState.processingState == AudioProcessingState.ready,
+      speed: state.playbackState.speed,
+    );
     _update();
     _wake();
   }
 
-  int get _micros {
-    var position = _basePositionMicros;
-    if (_playing) {
-      // Never run more than a second past the last report (a stall would otherwise race ahead).
-      position += min(_sinceBase.elapsedMicroseconds * _speed, 1000000).round();
-    }
-    return position - widget.offsetMicros();
-  }
+  int get _micros => _clock.now - widget.offsetMicros();
 
   /// Read in build: no springs, sweeps or blur when the system asks for less motion.
   bool _reduceMotion = false;

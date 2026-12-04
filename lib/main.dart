@@ -1,8 +1,15 @@
+import 'package:diapason/services/album_colors_prefs.dart';
+import 'package:diapason/screens/onboarding/onboarding_prefs.dart';
+import 'package:diapason/screens/onboarding/onboarding_screen.dart';
+import 'package:diapason/extensions/localizations.dart';
+import 'package:diapason/screens/tagger_settings_screen.dart';
+import 'package:diapason/services/recommendation/recommendation_prefs.dart';
+import 'package:diapason/screens/discord_settings_screen.dart';
 import 'package:diapason/screens/desktop/desktop_router.dart';
 import 'package:diapason/services/no_network_guard.dart';
 import 'package:diapason/screens/plugins_settings_screen.dart';
 import 'package:diapason/services/plugins/plugins.dart';
-import 'package:diapason/services/uploader/youtube_library_import.dart';
+import 'package:diapason/services/sidecar/youtube_library_import.dart';
 import 'dart:async';
 import 'dart:io' hide Platform;
 import 'package:diapason/utils/isar_availability.dart';
@@ -50,7 +57,7 @@ import 'package:diapason/services/connect/connect_remote_controller.dart';
 import 'package:diapason/services/connect/connect_models.dart';
 import 'package:diapason/services/connect/connect_service.dart';
 import 'package:diapason/services/connect/watch_connect_controller.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/log_level.dart';
 import 'package:diapason/services/youtube/youtube_prefetcher.dart';
 import 'package:diapason/services/youtube_service.dart';
@@ -123,6 +130,7 @@ import 'package:diapason/screens/tv/tv_profile_edit_screen.dart';
 import 'package:diapason/screens/tv/tv_profile_picker_screen.dart';
 import 'package:diapason/services/tv/tv_profile_service.dart';
 import 'package:diapason/services/tvos/appletv_audio_channel.dart';
+import 'package:diapason/services/tvos/appletv_remote.dart';
 import 'package:diapason/components/tv_focus_ring.dart';
 import 'package:diapason/components/web_unavailable.dart';
 import 'package:diapason/components/tv_now_playing_pill.dart';
@@ -177,7 +185,7 @@ import 'package:diapason/services/share_links.dart';
 import 'package:diapason/services/lyrics/lyrics_offset_service.dart';
 import 'package:diapason/services/radio/radio_station_store.dart';
 import 'package:diapason/services/lyrics/lyrics_translation.dart';
-import 'screens/uploader_settings_screen.dart';
+import 'screens/sidecar_settings_screen.dart';
 import 'screens/ytdlp_settings_screen.dart';
 import 'screens/storage_settings_screen.dart';
 import 'screens/sources_settings_screen.dart';
@@ -224,6 +232,7 @@ Future<void> main({bool integrationTesting = false, bool loginTesting = false}) 
     await AnalyticsService.init();
     applyConfiguredLogLevel();
     await DeviceFormFactorDetector.detect();
+    if (AppleTvAudioChannel.isSupported) AppleTvRemote.install();
     _migrateDownloadLocations();
     _migrateSortOptions();
     _migrateGridSize();
@@ -236,6 +245,9 @@ Future<void> main({bool integrationTesting = false, bool loginTesting = false}) 
     await ClientCertificateInstaller().installClientCertificate();
     _mainLog.info("Installed client certificate");
     await _setupFinampUserHelper();
+    await RecommendationPrefs.load();
+    await OnboardingPrefs.load();
+    await AlbumColorsPrefs.load();
     _mainLog.info("Setup user helper");
     await _setupJellyfinApiData();
     _mainLog.info("setup jellyfin api");
@@ -334,9 +346,9 @@ Future<void> _setupMediaSources() async {
   GetIt.instance.registerSingleton(TrackAnalysisService());
   GetIt.instance.registerSingleton(LyricsSources());
   GetIt.instance.registerSingleton(StreamCacheService());
-  GetIt.instance.registerSingleton(UploaderClient());
+  GetIt.instance.registerSingleton(SidecarClient());
   // Find out early whether the home address answers, so the first requests don't take the remote one.
-  unawaited(GetIt.instance<UploaderClient>().refreshRoute());
+  unawaited(GetIt.instance<SidecarClient>().refreshRoute());
   GetIt.instance.registerSingleton(YouTubeLibraryImport());
   unawaited(GetIt.instance<YouTubeLibraryImport>().start());
   GetIt.instance.registerSingleton(LocalYtDlpService());
@@ -363,7 +375,7 @@ Future<void> _setupMediaSources() async {
   // Accounts set up before profiles existed become the first profile, so nothing disappears on a TV.
   if (DeviceFormFactorDetector.current.isTv) await GetIt.instance<TvProfileService>().adoptExistingSources();
 
-  // YouTube runs on yt-dlp (local on desktop, or via the uploader). Detect what's
+  // YouTube runs on yt-dlp (local on desktop, or via the sidecar). Detect what's
   // available without delaying startup: the UI hides YouTube until this settles.
   unawaited(
     GetIt.instance<LocalYtDlpService>().init().whenComplete(() => GetIt.instance<YouTubeAvailability>().start()),
@@ -978,7 +990,7 @@ Future<void> _trustAndroidUserCerts() async {
     await FlutterUserCertificatesAndroid().trustAndroidUserCertificates(SecurityContext.defaultContext);
   } catch (e) {
     Logger("AndroidCertTrust").severe("Failed to trust certificates: $e", e);
-    GlobalSnackbar.error("Failed to trust user certificates: $e");
+    GlobalSnackbar.error(GlobalSnackbar.requireL10n.uiFailedToTrustUserCertificates(e));
   }
 }
 
@@ -1047,7 +1059,7 @@ class _FinampState extends State<Finamp> with WindowListener {
           case [String _]:
             final item = await ShareLinks.resolve(uri, container: container);
             if (item == null) {
-              GlobalSnackbar.message((_) => "That isn't in your library on this device.");
+              GlobalSnackbar.message((c) => c.l10n.uiThatIsnTInYourLibrary);
             } else {
               await GetIt.instance<QueueService>().startSlicePlayback(
                 await GetIt.instance<ProviderContainer>().read(
@@ -1065,7 +1077,7 @@ class _FinampState extends State<Finamp> with WindowListener {
             // Also how shared links open: they may come from another device, see ShareLinks.
             final item = await ShareLinks.resolve(uri, container: container);
             if (item == null) {
-              GlobalSnackbar.message((_) => "That isn't in your library on this device.");
+              GlobalSnackbar.message((c) => c.l10n.uiThatIsnTInYourLibrary);
             } else {
               openItemPage(item, state, showTracks: true);
             }
@@ -1168,13 +1180,17 @@ class FinampApp extends ConsumerWidget {
       title: "Diapason",
       routes: {
         SplashScreen.routeName: (context) => const SplashScreen(),
+        OnboardingScreen.routeName: (context) => const OnboardingScreen.replay(),
+        OnboardingScreen.testRouteName: (context) => const OnboardingScreen.test(),
         LoginScreen.routeName: (context) => const LoginScreen(),
         SourcesSettingsScreen.routeName: (context) => const SourcesSettingsScreen(),
         CacheSettingsScreen.routeName: nativeOnlyRoute((context) => const CacheSettingsScreen()),
         StorageSettingsScreen.routeName: (context) => const StorageSettingsScreen(),
         ScrobblingSettingsScreen.routeName: (context) => const ScrobblingSettingsScreen(),
+        DiscordSettingsScreen.routeName: (context) => const DiscordSettingsScreen(),
+        TaggerSettingsScreen.routeName: (context) => const TaggerSettingsScreen(),
         PluginsSettingsScreen.routeName: nativeOnlyRoute((context) => const PluginsSettingsScreen()),
-        UploaderSettingsScreen.routeName: (context) => const UploaderSettingsScreen(),
+        SidecarSettingsScreen.routeName: (context) => const SidecarSettingsScreen(),
         YtDlpSettingsScreen.routeName: nativeOnlyRoute((context) => const YtDlpSettingsScreen()),
         ConnectScreen.routeName: nativeOnlyRoute((context) => const ConnectScreen()),
         WrappedScreen.routeName: (context) => const WrappedScreen(),
@@ -1229,7 +1245,10 @@ class FinampApp extends ConsumerWidget {
         PlaylistEditScreen.routeName: (context) =>
             PlaylistEditScreen(playlist: ModalRoute.settingsOf(context)!.arguments as BaseItemDto),
       },
-      initialRoute: SplashScreen.routeName,
+      // `--dart-define=ONBOARDING_TEST=true` opens the setup assistant in test mode at launch.
+      initialRoute: const bool.fromEnvironment("ONBOARDING_TEST")
+          ? OnboardingScreen.testRouteName
+          : SplashScreen.routeName,
       navigatorObservers: [SplitScreenNavigatorObserver(), KeepScreenOnObserver()],
       builder: (BuildContext context, Widget? widget) {
         Widget child = GlobalShortcutManager(child: buildPlayerSplitScreenScaffold(context, widget));

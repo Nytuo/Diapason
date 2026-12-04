@@ -150,16 +150,16 @@ class DefaultSettings {
   static const milkdropTuning = "";
   static const visualizerStyleTuning = "";
 
-  static const uploaderEnabled = false;
-  static const uploaderUrl = "";
-  static const uploaderLocalUrl = "";
+  static const sidecarEnabled = false;
+  static const sidecarUrl = "";
+  static const sidecarLocalUrl = "";
   static const tagEditorAcoustIdApiKey = "";
-  static const uploaderToken = "";
-  static const uploaderNetworkPolicy = "local";
-  static const uploaderYtProxy = true;
-  static const uploaderAllowInsecure = false;
+  static const sidecarToken = "";
+  static const sidecarNetworkPolicy = "local";
+  static const sidecarYtProxy = true;
+  static const sidecarAllowInsecure = false;
   static const ytdlpConfigJson = "";
-  static const uploaderWifiOnly = false;
+  static const sidecarWifiOnly = false;
   static const noNetwork = false;
   static const desktopBigCoverArt = true;
   static const desktopAmbientMode = "cover";
@@ -1050,17 +1050,17 @@ class FinampSettings {
   @HiveField(158, defaultValue: DefaultSettings.lastFmUsername)
   String lastFmUsername = DefaultSettings.lastFmUsername;
 
-  @HiveField(159, defaultValue: DefaultSettings.uploaderEnabled)
-  bool uploaderEnabled = DefaultSettings.uploaderEnabled;
+  @HiveField(159, defaultValue: DefaultSettings.sidecarEnabled)
+  bool sidecarEnabled = DefaultSettings.sidecarEnabled;
 
-  @HiveField(160, defaultValue: DefaultSettings.uploaderUrl)
-  String uploaderUrl = DefaultSettings.uploaderUrl;
+  @HiveField(160, defaultValue: DefaultSettings.sidecarUrl)
+  String sidecarUrl = DefaultSettings.sidecarUrl;
 
-  @HiveField(161, defaultValue: DefaultSettings.uploaderToken)
-  String uploaderToken = DefaultSettings.uploaderToken;
+  @HiveField(161, defaultValue: DefaultSettings.sidecarToken)
+  String sidecarToken = DefaultSettings.sidecarToken;
 
-  @HiveField(162, defaultValue: DefaultSettings.uploaderNetworkPolicy)
-  String uploaderNetworkPolicy = DefaultSettings.uploaderNetworkPolicy;
+  @HiveField(162, defaultValue: DefaultSettings.sidecarNetworkPolicy)
+  String sidecarNetworkPolicy = DefaultSettings.sidecarNetworkPolicy;
 
   @HiveField(163, defaultValue: DefaultSettings.interfaceMode)
   String interfaceMode = DefaultSettings.interfaceMode;
@@ -1171,23 +1171,23 @@ class FinampSettings {
   @HiveField(184, defaultValue: DefaultSettings.resumeOnBluetoothConnect)
   bool resumeOnBluetoothConnect = DefaultSettings.resumeOnBluetoothConnect;
 
-  /// Route YouTube search, streaming and downloads through the diapason-uploader's
+  /// Route YouTube search, streaming and downloads through the diapason-sidecar's
   /// yt-dlp proxy instead of scraping YouTube from this device.
-  @HiveField(188, defaultValue: DefaultSettings.uploaderYtProxy)
-  bool uploaderYtProxy = DefaultSettings.uploaderYtProxy;
+  @HiveField(188, defaultValue: DefaultSettings.sidecarYtProxy)
+  bool sidecarYtProxy = DefaultSettings.sidecarYtProxy;
 
-  /// The user vouches that traffic to the uploader is already encrypted (VPN,
+  /// The user vouches that traffic to the sidecar is already encrypted (VPN,
   /// tunnel), so plain http:// to a non-private address is allowed.
-  @HiveField(189, defaultValue: DefaultSettings.uploaderAllowInsecure)
-  bool uploaderAllowInsecure = DefaultSettings.uploaderAllowInsecure;
+  @HiveField(189, defaultValue: DefaultSettings.sidecarAllowInsecure)
+  bool sidecarAllowInsecure = DefaultSettings.sidecarAllowInsecure;
 
   /// JSON of [YtDlpConfig]: how the local yt-dlp sidecar is run (desktop only).
   @HiveField(190, defaultValue: DefaultSettings.ytdlpConfigJson)
   String ytdlpConfigJson = DefaultSettings.ytdlpConfigJson;
 
   /// Only auto-upload downloaded tracks (and ask the server to fetch YouTube tracks) on Wi-Fi/Ethernet.
-  @HiveField(191, defaultValue: DefaultSettings.uploaderWifiOnly)
-  bool uploaderWifiOnly = DefaultSettings.uploaderWifiOnly;
+  @HiveField(191, defaultValue: DefaultSettings.sidecarWifiOnly)
+  bool sidecarWifiOnly = DefaultSettings.sidecarWifiOnly;
 
   /// How many results a YouTube search asks for (10–50).
   @HiveField(192, defaultValue: DefaultSettings.youtubeResultCount)
@@ -1237,13 +1237,13 @@ class FinampSettings {
   @HiveField(203, defaultValue: DefaultSettings.autoRadioPreferYouTube)
   bool autoRadioPreferYouTube = DefaultSettings.autoRadioPreferYouTube;
 
-  /// The uploader's address on the home network (a `.local` name or a LAN IP). [uploaderUrl] is the address that works
-  /// from anywhere; when this one answers, it is used instead, and when it doesn't, [uploaderUrl] is.
-  @HiveField(204, defaultValue: DefaultSettings.uploaderLocalUrl)
-  String uploaderLocalUrl = DefaultSettings.uploaderLocalUrl;
+  /// The sidecar's address on the home network (a `.local` name or a LAN IP). [sidecarUrl] is the address that works
+  /// from anywhere; when this one answers, it is used instead, and when it doesn't, [sidecarUrl] is.
+  @HiveField(204, defaultValue: DefaultSettings.sidecarLocalUrl)
+  String sidecarLocalUrl = DefaultSettings.sidecarLocalUrl;
 
   /// Hard "no network at all" switch: offline mode stays on and every HTTP request made from Dart (servers, lyrics,
-  /// covers, scrobbling, analytics, updates, uploader, plugins…) is refused before it leaves the device. Only
+  /// covers, scrobbling, analytics, updates, sidecar, plugins…) is refused before it leaves the device. Only
   /// loopback addresses stay reachable. See `lib/services/no_network_guard.dart`.
   @HiveField(250, defaultValue: DefaultSettings.noNetwork)
   bool noNetwork = DefaultSettings.noNetwork;

@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:diapason/utils/platform.dart';
 
@@ -306,12 +307,8 @@ class _AutomixToggle extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return SwitchListTile.adaptive(
       secondary: const Icon(TablerIcons.wand),
-      title: const Text("Automix"),
-      subtitle: const Text(
-        "Mixes tracks like a DJ: listens to the end of each track and the start of the next, finds their tempo "
-        "and bars, then lines the beats up and time-stretches the next track to match. Tracks without a clear "
-        "beat get a smart crossfade that skips silence. An album's consecutive tracks stay gapless.",
-      ),
+      title: Text(context.l10n.uiAutomix),
+      subtitle: Text(context.l10n.uiMixesTracksLikeADjListens),
       value: ref.watch(finampSettingsProvider.automixEnabled),
       onChanged: FinampSetters.setAutomixEnabled,
     );
@@ -329,17 +326,14 @@ class _AutoRadioToggle extends ConsumerWidget {
         SwitchListTile.adaptive(
           secondary: const Icon(TablerIcons.radio),
           title: const Text("Auto-radio"),
-          subtitle: const Text("When the queue is about to end, keep playing similar music."),
+          subtitle: Text(context.l10n.uiWhenTheQueueIsAboutTo),
           value: enabled,
           onChanged: FinampSetters.setAutoRadioEnabled,
         ),
         SwitchListTile.adaptive(
           secondary: const Icon(TablerIcons.brand_youtube),
-          title: const Text("Prefer YouTube Mix"),
-          subtitle: const Text(
-            "Use YouTube's own recommendations (personalised if yt-dlp has your cookies) first, "
-            "and ListenBrainz/Last.fm as the fallback. Turn off to try those first.",
-          ),
+          title: Text(context.l10n.uiPreferYoutubeMix),
+          subtitle: Text(context.l10n.uiUseYoutubeSOwnRecommendationsPersonalised),
           value: ref.watch(finampSettingsProvider.autoRadioPreferYouTube),
           onChanged: enabled ? FinampSetters.setAutoRadioPreferYouTube : null,
         ),
@@ -359,8 +353,8 @@ class _CrossfadeSelector extends ConsumerWidget {
 
     return ListTile(
       leading: const Icon(TablerIcons.transition_right),
-      title: const Text("Crossfade"),
-      subtitle: Text(seconds == 0 ? "Off" : "Overlap $seconds seconds into the next track"),
+      title: Text(context.l10n.uiCrossfade),
+      subtitle: Text(seconds == 0 ? context.l10n.uiOff : context.l10n.uiOverlapSecondsIntoTheNextTrack(seconds)),
       trailing: DropdownButton<int>(
         value: _options.contains(seconds) ? seconds : 0,
         onChanged: (value) {
@@ -368,7 +362,7 @@ class _CrossfadeSelector extends ConsumerWidget {
         },
         items: [
           for (final option in _options)
-            DropdownMenuItem(value: option, child: Text(option == 0 ? "Off" : "${option}s")),
+            DropdownMenuItem(value: option, child: Text(option == 0 ? context.l10n.uiOff : "${option}s")),
         ],
       ),
     );

@@ -17,6 +17,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:isar_community/isar.dart';
 import 'package:logging/logging.dart';
+import 'package:diapason/components/global_snackbar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -34,15 +35,18 @@ class BackupRestoreReport {
   int hiddenItems = 0;
   int lyricsOffsets = 0;
 
-  String summary() => [
-    if (settingsRestored) "settings and home layout",
-    if (sourcesAdded > 0) "$sourcesAdded new source${sourcesAdded == 1 ? "" : "s"}",
-    if (sourcesUpdated > 0) "$sourcesUpdated updated source${sourcesUpdated == 1 ? "" : "s"}",
-    if (smartPlaylists > 0) "$smartPlaylists smart playlist${smartPlaylists == 1 ? "" : "s"}",
-    if (pins > 0) "$pins pin${pins == 1 ? "" : "s"}",
-    if (hiddenItems > 0) "$hiddenItems hidden item${hiddenItems == 1 ? "" : "s"}",
-    if (lyricsOffsets > 0) "$lyricsOffsets lyrics timing${lyricsOffsets == 1 ? "" : "s"}",
-  ].join(", ");
+  String summary() {
+    final l10n = GlobalSnackbar.requireL10n;
+    return [
+      if (settingsRestored) l10n.backupPartSettings,
+      if (sourcesAdded > 0) l10n.backupPartSourcesAdded(sourcesAdded),
+      if (sourcesUpdated > 0) l10n.backupPartSourcesUpdated(sourcesUpdated),
+      if (smartPlaylists > 0) l10n.backupPartPlaylists(smartPlaylists),
+      if (pins > 0) l10n.backupPartPins(pins),
+      if (hiddenItems > 0) l10n.backupPartHidden(hiddenItems),
+      if (lyricsOffsets > 0) l10n.backupPartLyrics(lyricsOffsets),
+    ].join(", ");
+  }
 }
 
 class BackupFormatException implements Exception {
@@ -114,7 +118,7 @@ class BackupService {
     visit(() => settings.lastFmApiKey, (v) => settings.lastFmApiKey = v);
     visit(() => settings.lastFmApiSecret, (v) => settings.lastFmApiSecret = v);
     visit(() => settings.lastFmSessionKey, (v) => settings.lastFmSessionKey = v);
-    visit(() => settings.uploaderToken, (v) => settings.uploaderToken = v);
+    visit(() => settings.sidecarToken, (v) => settings.sidecarToken = v);
   }
 
   /// A Hive box file holding only [settings], as bytes. The live settings object is never changed.

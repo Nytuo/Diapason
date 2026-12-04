@@ -6,7 +6,6 @@ import 'package:diapason/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:diapason/components/MusicScreen/youtube_tab_view.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
 import 'package:diapason/components/MusicScreen/sort_and_filter_row.dart';
-import 'package:diapason/components/PlayerScreen/queue_list.dart';
 import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/models/jellyfin_models.dart';
 import 'package:diapason/models/music_models.dart';
@@ -45,6 +44,23 @@ class DesktopSearchScope extends InheritedWidget {
   bool updateShouldNotify(DesktopSearchScope oldWidget) => query != oldWidget.query || type != oldWidget.type;
 }
 
+@immutable
+class DesktopHeaderState {
+  const DesktopHeaderState({this.canGoBack = false, this.pageHasOwnHeader = false});
+
+  final bool canGoBack;
+
+  /// The page on top shows its own app bar, so the shell's header steps aside.
+  final bool pageHasOwnHeader;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DesktopHeaderState && other.canGoBack == canGoBack && other.pageHasOwnHeader == pageHasOwnHeader;
+
+  @override
+  int get hashCode => Object.hash(canGoBack, pageHasOwnHeader);
+}
+
 /// Lets the shell reach the content area's navigator, which is rebuilt every
 /// time the sidebar tab or the opened item changes.
 class DesktopContentNavigatorRef {
@@ -59,11 +75,25 @@ class DesktopContentNavigatorRef {
   /// The settings of the route on top, for whoever shows the current page's name (the header bar).
   final topSettings = ValueNotifier<RouteSettings?>(null);
 
+  /// What the page on top asks of the shell's header.
+  final header = ValueNotifier<DesktopHeaderState>(const DesktopHeaderState());
+
+  /// Pages drawn for the desktop, which leave their title and back button to the shell. Every other page pushed
+  /// into the content area brings its own app bar.
+  static const _headerless = {AlbumScreen.routeName, ArtistScreen.routeName, DesktopSectionRoute.routeName};
+
   void _publishTop() {
     final settings = topRoute?.settings;
+    // Dialogs and menus over a page don't change what the header says.
+    final pages = _top.whereType<PageRoute<dynamic>>().toList();
+    final state = DesktopHeaderState(
+      canGoBack: pages.length > 1,
+      pageHasOwnHeader: pages.length > 1 && !_headerless.contains(pages.last.settings.name),
+    );
     // After the frame: this runs from navigator callbacks, which can happen while building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (topSettings.value != settings) topSettings.value = settings;
+      if (header.value != state) header.value = state;
     });
   }
 }
@@ -279,9 +309,6 @@ class _DesktopNavRoot extends ConsumerStatefulWidget {
 
 class _DesktopNavRootState extends ConsumerState<_DesktopNavRoot> {
   final Map<ContentType, SortAndFilterController> _controllers = {};
-  final _queueScrollController = ScrollController();
-  final _previousTracksHeaderKey = GlobalKey();
-  final _jumpToCurrentKey = GlobalKey<JumpToCurrentButtonState>();
 
   QueueItemSource get _source => QueueItemSource.rawId(
     type: QueueItemSourceType.allTracks,
@@ -290,17 +317,23 @@ class _DesktopNavRootState extends ConsumerState<_DesktopNavRoot> {
   );
 
   @override
-  void dispose() {
-    _queueScrollController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final query = DesktopSearchScope.of(context).trim();
     if (query.isNotEmpty) {
       return DesktopSearchResults(query: query, initialType: DesktopSearchScope.typeOf(context));
     }
+    final group = widget.nav.group;
+    if (group == null) return _page();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _GroupTabs(group: group, current: widget.nav),
+        Expanded(child: _page()),
+      ],
+    );
+  }
+
+  Widget _page() {
     switch (widget.nav) {
       case DesktopNav.home:
         return const DesktopHome();
@@ -314,12 +347,9 @@ class _DesktopNavRootState extends ConsumerState<_DesktopNavRoot> {
         return const DesktopFolders();
       case DesktopNav.smart:
         return const DesktopSmartPlaylists();
+      // Never a page: the shell opens the queue as a side panel.
       case DesktopNav.queue:
-        return QueueList(
-          scrollController: _queueScrollController,
-          previousTracksHeaderKey: _previousTracksHeaderKey,
-          jumpToCurrentKey: _jumpToCurrentKey,
-        );
+        return const DesktopHome();
       default:
         return _libraryTab(widget.nav.contentType!);
     }
@@ -335,18 +365,9 @@ class _DesktopNavRootState extends ConsumerState<_DesktopNavRoot> {
       source: _source,
       sortConfig: sortConfig,
     );
-    final p = DesktopThemeScope.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Chilpa-style page title above the sort and filter controls.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(DesktopMetrics.pagePadding, 14, DesktopMetrics.pagePadding, 2),
-          child: Text(
-            widget.nav.label,
-            style: TextStyle(color: p.textPrimary, fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: -0.5),
-          ),
-        ),
         SortAndFilterRow(tabType: tab, controller: controller),
         Expanded(
           child: Material(
@@ -355,6 +376,42 @@ class _DesktopNavRootState extends ConsumerState<_DesktopNavRoot> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The pages of a sidebar group, one chip each.
+class _GroupTabs extends ConsumerWidget {
+  const _GroupTabs({required this.group, required this.current});
+
+  final DesktopNavGroup group;
+  final DesktopNav current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = DesktopThemeScope.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(DesktopMetrics.pagePadding, 4, DesktopMetrics.pagePadding, 6),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final page in group.pages)
+            if (page != DesktopNav.youtube || ref.watch(youTubeAvailableProvider))
+              ChoiceChip(
+                avatar: Icon(page.icon, size: 15, color: page == current ? p.accent : p.textSecondary),
+                label: Text(page.label),
+                selected: page == current,
+                showCheckmark: false,
+                backgroundColor: p.surface,
+                selectedColor: p.accentMuted,
+                side: BorderSide(color: page == current ? p.accent : p.borderSubtle),
+                shape: const StadiumBorder(),
+                labelStyle: TextStyle(color: page == current ? p.accent : p.textSecondary, fontSize: 12.5),
+                onSelected: (_) => DesktopRouter.host?.selectNav(page),
+              ),
+        ],
+      ),
     );
   }
 }

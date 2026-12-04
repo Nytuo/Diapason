@@ -149,6 +149,10 @@ dependencies:
   path_provider_tvos: any
   shared_preferences_tvos: any
   sqflite_tvos: any
+  package_info_plus_tvos: any
+  device_info_plus_tvos: any
+  connectivity_plus_tvos: any
+  wakelock_plus_tvos: any
 
   # These two carry native Android/iOS plugin code. As of Flutter 3.44, the
   # Gradle plugin loader excludes dev_dependency plugins from release builds,
@@ -202,6 +206,8 @@ flutter:
     - assets/icon/icon_combined.png
     - assets/icon/icon_square_bg-white.png
     - assets/icon/icon_white_noborder.png
+    - assets/audio/onboarding.m4a
+    - assets/audio/onboarding.viz
   shaders:
     - shaders/milkdrop.frag
   generate: true

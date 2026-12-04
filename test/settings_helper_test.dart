@@ -157,6 +157,7 @@ void main() {
       });
       FinampSettingsHelper.resetAudioServiceSettings();
       FinampSettingsHelper.resetPlaybackReportingSettings();
+      FinampSettingsHelper.resetDiscordSettings();
       FinampSettingsHelper.resetNormalizationSettings();
       FinampSettingsHelper.resetInteractionsSettings();
       expect(s().bufferSizeMegabytes, DefaultSettings.bufferSizeMegabytes);

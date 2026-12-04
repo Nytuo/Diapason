@@ -74,6 +74,8 @@ class DesktopRouter {
     "/login",
     "/desktop",
     "/ipod",
+    "/onboarding",
+    "onboarding-test",
     "/tv/profiles",
     "/tv/profiles/edit",
     "/watch",

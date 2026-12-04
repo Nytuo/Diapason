@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/utils/platform_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -39,8 +40,7 @@ class _DesktopUnsupportedBannerState extends State<DesktopUnsupportedBanner> {
                   const SizedBox(width: 12.0),
                   Expanded(
                     child: Text(
-                      "Desktop is unsupported. This build targets phones, tablets and TV: features are missing here, "
-                      "there are no updates, and bugs will not be fixed. Use the desktop app instead.",
+                      context.l10n.uiDesktopIsUnsupportedThisBuildTargets,
                       style: theme.textTheme.bodySmall?.copyWith(color: foreground),
                     ),
                   ),
@@ -48,7 +48,7 @@ class _DesktopUnsupportedBannerState extends State<DesktopUnsupportedBanner> {
                   TextButton(
                     onPressed: () => setState(() => _dismissed = true),
                     style: TextButton.styleFrom(foregroundColor: foreground),
-                    child: const Text("Dismiss"),
+                    child: Text(context.l10n.uiDismiss),
                   ),
                 ],
               ),

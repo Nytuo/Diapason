@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:chopper/chopper.dart';
+import 'package:diapason/components/desktop_toast.dart';
 import 'package:diapason/components/themed_bottom_sheet.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/menus/components/menuEntries/dismiss_all_snackbars_menu_entry.dart';
@@ -107,6 +108,7 @@ class GlobalSnackbar {
     if (scaffoldState != null) {
       scaffoldState!.clearSnackBars();
     }
+    DesktopToast.dismissAll();
     _activeErrorKeys.clear();
     _queue.clear();
     _timer?.cancel();
@@ -116,14 +118,21 @@ class GlobalSnackbar {
   /// Show a snackbar to the user using the local context
   static void showPrebuilt(SnackBar snackbar) => _enqueue((_) => _showPrebuilt(snackbar));
   static void _showPrebuilt(SnackBar snackbar) {
-    scaffoldState!.showSnackBar(snackbar);
+    unawaited(_present(snackbar));
+  }
+
+  /// Puts [snackbar] on screen (a bottom snackbar, or a top toast on desktop) and completes once it is gone.
+  static Future<Object?> _present(SnackBar snackbar) {
+    final overlay = DesktopToast.applies ? navigatorState?.overlay : null;
+    if (overlay != null) return DesktopToast.show(overlay, snackbar).then((_) => null);
+    return scaffoldState!.showSnackBar(snackbar).closed;
   }
 
   /// Show a snackbar to the user using the global context
   static void show(SnackBar Function(BuildContext scaffold) snackbar) =>
       _enqueue((context) => _show(context, snackbar));
   static void _show(BuildContext context, SnackBar Function(BuildContext scaffold) snackbar) {
-    scaffoldState!.showSnackBar(snackbar(context));
+    unawaited(_present(snackbar(context)));
   }
 
   /// Show a localized message to the user using the global context
@@ -140,25 +149,29 @@ class GlobalSnackbar {
   ) {
     var text = message(context);
     _logger.info("Displaying message: $text");
-    scaffoldState!.showSnackBar(
-      SnackBar(
-        content: GestureDetector(
-          onLongPress: () {
-            if (context.mounted) {
-              showSnackbarOptionsMenu(context);
-            }
-          },
-          onSecondaryTap: () {
-            if (context.mounted) {
-              showSnackbarOptionsMenu(context);
-            }
-          },
-          child: Text(text),
+    unawaited(
+      _present(
+        SnackBar(
+          content: GestureDetector(
+            onLongPress: () {
+              if (context.mounted) {
+                showSnackbarOptionsMenu(context);
+              }
+            },
+            onSecondaryTap: () {
+              if (context.mounted) {
+                showSnackbarOptionsMenu(context);
+              }
+            },
+            child: Text(text),
+          ),
+          actionOverflowThreshold: 0.5,
+          duration: (isConfirmation && action == null)
+              ? const Duration(milliseconds: 1500)
+              : const Duration(seconds: 4),
+          action: action?.call(context),
+          persist: false,
         ),
-        actionOverflowThreshold: 0.5,
-        duration: (isConfirmation && action == null) ? const Duration(milliseconds: 1500) : const Duration(seconds: 4),
-        action: action?.call(context),
-        persist: false,
       ),
     );
   }
@@ -263,7 +276,7 @@ class GlobalSnackbar {
 
     // give immediate feedback that something went wrong
     FeedbackHelper.feedback(FeedbackType.warning);
-    final controller = scaffoldState!.showSnackBar(
+    final closed = _present(
       SnackBar(
         content: GestureDetector(
           onLongPress: () {
@@ -304,7 +317,7 @@ class GlobalSnackbar {
 
     // When this snackbar fully closes (timeout or swipe), clear the key if it matches, allowing future identical errors.
     if (dedupKey != null) {
-      controller.closed.then((reason) {
+      closed.then((reason) {
         if (_activeErrorKeys.remove(dedupKey)) {
           _logger.fine("Removed active error key after dismissal: $dedupKey (reason: $reason)");
         }

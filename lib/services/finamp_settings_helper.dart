@@ -258,6 +258,9 @@ class FinampSettingsHelper {
     FinampSetters.setAudioFadeInDuration(DefaultSettings.audioFadeInDuration);
     FinampSetters.setAudioFadeOutDuration(DefaultSettings.audioFadeOutDuration);
     FinampSetters.setPlayOnReconnectionDelay(DefaultSettings.playOnReconnectionDelay);
+  }
+
+  static void resetDiscordSettings() {
     FinampSetters.setRpcEnabled(DefaultSettings.rpcEnabled);
     FinampSetters.setRpcIcon(DefaultSettings.rpcIcon);
   }
@@ -319,6 +322,7 @@ class FinampSettingsHelper {
     resetNormalizationSettings();
     resetInteractionsSettings();
     resetPlaybackReportingSettings();
+    resetDiscordSettings();
     resetLayoutSettings();
     resetCustomizationSettings();
     resetPlayerScreenSettings();

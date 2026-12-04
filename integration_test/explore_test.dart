@@ -18,7 +18,7 @@ void main() {
     () {
       final avoid = RegExp(
         r'log ?out|sign ?out|delete|remove|clear|reset|erase|wipe|install|update|existing|choose|pick|browse|folder|'
-        r'export|import|share|launch|quit|exit|scan|cast|connect|language|source|uploader|certificate|authorize|'
+        r'export|import|share|launch|quit|exit|scan|cast|connect|language|source|sidecar|certificate|authorize|'
         r'play|shuffle|radio|mix|surprise|random|queue|resume|next|previous|download|favorite|favourite|'
         r'mini|full ?screen|collapse|expand|window|compact|zoom|maximi|theme',
         caseSensitive: false,
@@ -159,7 +159,7 @@ void main() {
       for (final entry in screenRoutes.entries) {
         if ({
           'SourcesSettingsScreen',
-          'UploaderSettingsScreen',
+          'SidecarSettingsScreen',
           'LanguageSelectionScreen',
           'ImportScreen',
           'CastScreen',

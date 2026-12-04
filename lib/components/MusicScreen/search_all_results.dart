@@ -1,3 +1,5 @@
+import 'package:diapason/components/global_snackbar.dart';
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/MusicScreen/item_wrapper.dart';
 import 'package:diapason/components/MusicScreen/sort_and_filter_row.dart';
 import 'package:diapason/models/finamp_models.dart';
@@ -17,11 +19,11 @@ class SearchAllResults extends ConsumerWidget {
   final ValueChanged<ContentType> onSeeAll;
   final int perSection;
 
-  static const sections = [
-    (ContentType.albums, "Albums"),
-    (ContentType.performingArtists, "Artists"),
-    (ContentType.tracks, "Songs"),
-    (ContentType.playlists, "Playlists"),
+  static final sections = [
+    (ContentType.albums, GlobalSnackbar.requireL10n.uiAlbums2),
+    (ContentType.performingArtists, GlobalSnackbar.requireL10n.uiArtists),
+    (ContentType.tracks, GlobalSnackbar.requireL10n.uiSongs),
+    (ContentType.playlists, GlobalSnackbar.requireL10n.uiPlaylists),
   ];
 
   static QueueItemSource get _source => QueueItemSource.rawId(
@@ -46,7 +48,9 @@ class SearchAllResults extends ConsumerWidget {
     final loading = results.values.any((r) => r.isLoading && !r.hasValue);
     final allEmpty = results.values.every((r) => (r.value ?? const []).isEmpty);
     if (allEmpty) {
-      return Center(child: loading ? const CircularProgressIndicator.adaptive() : Text('No results for "$query"'));
+      return Center(
+        child: loading ? const CircularProgressIndicator.adaptive() : Text(context.l10n.uiNoResultsFor(query)),
+      );
     }
 
     return ListView(
@@ -59,7 +63,7 @@ class SearchAllResults extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-                  TextButton(onPressed: () => onSeeAll(tab), child: const Text("See all")),
+                  TextButton(onPressed: () => onSeeAll(tab), child: Text(context.l10n.uiSeeAll)),
                 ],
               ),
             ),

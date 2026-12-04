@@ -22,18 +22,28 @@ class AutoRadioService {
     final title = seed.name;
     if (artist == null || artist.isEmpty || title == null || title.isEmpty) return const [];
 
+    Future<List<BaseItemDto>> youTube() => _fromYouTube(seed, exclude: exclude, limit: limit);
+    Future<List<BaseItemDto>> similar() => _fromSimilar(artist, title, exclude: exclude, limit: limit);
+
+    final preferYouTube = FinampSettingsHelper.finampSettings.autoRadioPreferYouTube;
+    var tracks = await (preferYouTube ? youTube() : similar());
+    if (tracks.isEmpty) tracks = await (preferYouTube ? similar() : youTube());
+
+    if (tracks.isNotEmpty) _log.info("Auto-radio added ${tracks.length} track(s) after '$title'");
+    return tracks;
+  }
+
+  Future<List<BaseItemDto>> _fromSimilar(
+    String artist,
+    String title, {
+    required Set<String> exclude,
+    required int limit,
+  }) async {
     final similar = await _discovery.similarTracks(artist: artist, title: title);
-    if (similar.isEmpty) {
-      return _fromYouTube(seed, exclude: exclude, limit: limit);
-    }
+    if (similar.isEmpty) return const [];
 
     final resolved = await _discovery.resolve(similar.take(limit * 2).toList());
-
-    final fresh = resolved.where((track) => !exclude.contains(track.id.raw)).take(limit).toList();
-    if (fresh.isEmpty) return _fromYouTube(seed, exclude: exclude, limit: limit);
-
-    _log.info("Auto-radio added ${fresh.length} track(s) after '$title'");
-    return fresh;
+    return resolved.where((track) => !exclude.contains(track.id.raw)).take(limit).toList();
   }
 
   Future<List<BaseItemDto>> _fromYouTube(BaseItemDto seed, {required Set<String> exclude, required int limit}) async {

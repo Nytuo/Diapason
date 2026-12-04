@@ -1,3 +1,4 @@
+import 'package:diapason/screens/tv/ui/tv_player.dart';
 import 'package:diapason/components/connect_devices.dart';
 import 'package:diapason/utils/device_form_factor.dart';
 import 'package:diapason/components/tv_now_playing_pill.dart';
@@ -67,6 +68,8 @@ class PlayerScreen extends StatelessWidget {
         });
       }
     });
+
+    if (DeviceFormFactorDetector.current.isTv) return const TvPlayer();
 
     return TvPlayerPresence(
       child: PlayerScreenTheme(

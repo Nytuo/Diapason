@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'dart:async';
 
 import 'package:diapason/components/global_snackbar.dart';
@@ -70,7 +71,7 @@ class ConnectRemoteController implements RemotePlayback {
     _connect.remoteStatus.addListener(_onStatus);
     _connect.connectedDevice.addListener(_onDevice);
     _connect.onConnectionLost = (device) {
-      GlobalSnackbar.message((_) => "Lost connection to ${device.name}. Playback stays there.");
+      GlobalSnackbar.message((c) => c.l10n.uiLostConnectionToPlaybackStaysThere(device.name));
     };
   }
 
@@ -103,7 +104,7 @@ class ConnectRemoteController implements RemotePlayback {
 
       final ok = await _connect.connect(target);
       if (!ok) {
-        GlobalSnackbar.message((_) => "Couldn't reach ${target.name}. Is Diapason open on it?");
+        GlobalSnackbar.message((c) => c.l10n.uiCouldnTReachIsDiapasonOpen(target.name));
         return false;
       }
       if (handover != null && !handover.isEmpty) {

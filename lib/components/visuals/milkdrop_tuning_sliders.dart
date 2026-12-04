@@ -1,3 +1,4 @@
+import 'package:diapason/extensions/localizations.dart';
 import 'package:diapason/components/visuals/milkdrop_view.dart';
 import 'package:diapason/l10n/app_localizations.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
@@ -35,10 +36,10 @@ class MilkdropTuningSliders extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          row("Speed", tune.speed, 0.1, 3, (v) => tune.copyWith(speed: v)),
-          row("Intensity", tune.intensity, 0.2, 2.5, (v) => tune.copyWith(intensity: v)),
-          row("Trails", tune.trail, 0.5, 0.98, (v) => tune.copyWith(trail: v)),
-          row("Warp", tune.warp, 0, 3, (v) => tune.copyWith(warp: v)),
+          row(context.l10n.uiSpeed, tune.speed, 0.1, 3, (v) => tune.copyWith(speed: v)),
+          row(context.l10n.uiIntensity, tune.intensity, 0.2, 2.5, (v) => tune.copyWith(intensity: v)),
+          row(context.l10n.uiTrails, tune.trail, 0.5, 0.98, (v) => tune.copyWith(trail: v)),
+          row(context.l10n.uiWarp, tune.warp, 0, 3, (v) => tune.copyWith(warp: v)),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(

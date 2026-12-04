@@ -4,13 +4,13 @@ import 'package:diapason/models/finamp_models.dart';
 import 'package:diapason/services/audio_position.dart';
 import 'package:diapason/services/finamp_settings_helper.dart';
 import 'package:diapason/services/queue_service.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 
-/// Asks the uploader to download the next YouTube track(s) shortly before the current one ends, so they start
-/// without a wait. The uploader has to download a track completely before it can serve it.
+/// Asks the sidecar to download the next YouTube track(s) shortly before the current one ends, so they start
+/// without a wait. The sidecar has to download a track completely before it can serve it.
 ///
 /// Normal queues prepare one track, once the current one is [_fraction] played. A YouTube radio / discover queue
 /// prepares the next [_radioAhead] tracks at that point.
@@ -51,12 +51,12 @@ class YouTubePrefetcher {
     final upcoming = [...info.nextUp, ...info.queue]
         .where((t) => t.baseItemId.sourceId == YouTubeService.sourceId)
         .take(_isRadio(info) ? _radioAhead : 1);
-    final uploader = GetIt.instance<UploaderClient>();
+    final sidecar = GetIt.instance<SidecarClient>();
     for (final track in upcoming) {
       final id = track.baseItemId.nativeId;
       if (!_asked.add(id)) continue;
-      _log.fine("Preparing '${track.item.title}' on the uploader");
-      unawaited(uploader.precacheStream(id));
+      _log.fine("Preparing '${track.item.title}' on the sidecar");
+      unawaited(sidecar.precacheStream(id));
     }
   }
 }

@@ -1,5 +1,5 @@
 import 'package:diapason/components/YtDlp/youtube_setup_view.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
 import 'package:diapason/services/youtube/ytdlp_config.dart';
@@ -48,8 +48,8 @@ void main() {
     availability = YouTubeAvailability();
     GetIt.instance
       ..registerSingleton<LocalYtDlpService>(local)
-      ..registerSingleton<UploaderClient>(
-        UploaderClient(httpClient: MockClient((_) async => throw const SocketException('down'))),
+      ..registerSingleton<SidecarClient>(
+        SidecarClient(httpClient: MockClient((_) async => throw const SocketException('down'))),
       )
       ..registerSingleton<YouTubeAvailability>(availability);
   });
@@ -82,11 +82,11 @@ void main() {
     expect(find.text('Set up YouTube on this computer'), findsNothing);
   }, skip: !FakeYtDlp.supported);
 
-  testWidgets('not shown to someone who has pointed the app at an uploader that is merely down', (tester) async {
+  testWidgets('not shown to someone who has pointed the app at a sidecar that is merely down', (tester) async {
     await tester.runAsync(() async {
       env.updateSettings((s) {
-        s.uploaderUrl = 'http://192.168.1.10:8688';
-        s.uploaderYtProxy = true;
+        s.sidecarUrl = 'http://192.168.1.10:8688';
+        s.sidecarYtProxy = true;
       });
       await Future<void>.delayed(const Duration(milliseconds: 100)); // let Hive finish writing
     });

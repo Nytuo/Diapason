@@ -41,7 +41,10 @@ void main() {
 
   test("fill: per word with cues, swept over the line without", () {
     expect(LyricFill.at(lines[0], 4000000), LyricFill.none);
-    expect(LyricFill.at(lines[0], 6500000), const LyricFill(litEnd: 4, wordStart: 4, wordEnd: 7, progress: 0.5));
+    expect(
+      LyricFill.at(lines[0], 6500000),
+      const LyricFill(litEnd: 4, wordStart: 4, wordEnd: 7, progress: 0.5, closesPhrase: true),
+    );
     expect(LyricFill.at(lines[0], 8000000), const LyricFill(litEnd: 7));
     final line = LyricFill.at(lines[1], 13000000, lineEndMicros: 14000000);
     expect(line.wordEnd, "second line".length);

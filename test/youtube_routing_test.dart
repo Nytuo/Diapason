@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:diapason/services/friendly_error.dart';
-import 'package:diapason/services/uploader/uploader_client.dart';
+import 'package:diapason/services/sidecar/sidecar_client.dart';
 import 'package:diapason/services/youtube/local_ytdlp_service.dart';
 import 'package:diapason/services/youtube/youtube_availability.dart';
 import 'package:diapason/services/youtube/ytdlp_config.dart';
@@ -19,7 +19,7 @@ import 'support/test_env.dart';
 http.Response _json(int status, Object body) =>
     http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
 
-/// Where YouTube comes from — this computer's yt-dlp, the uploader's, or nowhere —
+/// Where YouTube comes from — this computer's yt-dlp, the sidecar's, or nowhere —
 /// and what the app does with each answer. Real services, fake yt-dlp, fake server.
 void main() {
   if (!FakeYtDlp.supported) {
@@ -30,24 +30,24 @@ void main() {
   late TestEnv env;
   late FakeYtDlp fake;
   late LocalYtDlpService local;
-  late UploaderClient uploader;
+  late SidecarClient sidecar;
   late YouTubeAvailability availability;
   late YouTubeService youtube;
-  late List<http.Request> uploaderRequests;
-  late Future<http.Response> Function(http.Request) uploaderReply;
+  late List<http.Request> sidecarRequests;
+  late Future<http.Response> Function(http.Request) sidecarReply;
 
   Future<void> settle() async {
     await local.refresh();
     await availability.refresh();
   }
 
-  void useUploader({bool want = true, bool ytdlp = true}) {
+  void useSidecar({bool want = true, bool ytdlp = true}) {
     env.updateSettings((s) {
-      s.uploaderUrl = want ? 'http://192.168.1.10:8688' : '';
-      s.uploaderToken = 'tok';
-      s.uploaderYtProxy = want;
+      s.sidecarUrl = want ? 'http://192.168.1.10:8688' : '';
+      s.sidecarToken = 'tok';
+      s.sidecarYtProxy = want;
     });
-    uploaderReply = (req) async {
+    sidecarReply = (req) async {
       if (req.url.path.endsWith('/capabilities')) return _json(200, {'ytdlp': ytdlp, 'ytdlpVersion': '2026.08.19'});
       if (req.url.path.endsWith('/search')) {
         return _json(200, {
@@ -77,19 +77,19 @@ void main() {
     fake = await FakeYtDlp.create(env.dir);
     YtDlpPaths.searchDirsOverride = [];
     YtDlpPaths.execBlockedReason = null;
-    uploaderRequests = [];
-    uploaderReply = (_) async => _json(200, {});
+    sidecarRequests = [];
+    sidecarReply = (_) async => _json(200, {});
     local = LocalYtDlpService();
-    uploader = UploaderClient(
+    sidecar = SidecarClient(
       httpClient: MockClient((req) async {
-        uploaderRequests.add(req);
-        return uploaderReply(req);
+        sidecarRequests.add(req);
+        return sidecarReply(req);
       }),
     );
     availability = YouTubeAvailability();
     GetIt.instance
       ..registerSingleton<LocalYtDlpService>(local)
-      ..registerSingleton<UploaderClient>(uploader)
+      ..registerSingleton<SidecarClient>(sidecar)
       ..registerSingleton<YouTubeAvailability>(availability);
     youtube = YouTubeService();
     GetIt.instance.registerSingleton<YouTubeService>(youtube);
@@ -104,56 +104,56 @@ void main() {
   group('which route is used', () {
     test('this computer\'s yt-dlp when only it works', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
 
       expect(availability.source, YouTubeSource.local);
       expect(availability.status.value.available, isTrue);
     });
 
-    test('the uploader when only it works', () async {
+    test('the sidecar when only it works', () async {
       useLocal(installed: false);
-      useUploader();
+      useSidecar();
       await settle();
 
-      expect(availability.source, YouTubeSource.uploader);
+      expect(availability.source, YouTubeSource.sidecar);
     });
 
-    test('this computer wins when both work, unless the user prefers the uploader', () async {
+    test('this computer wins when both work, unless the user prefers the sidecar', () async {
       useLocal();
-      useUploader();
+      useSidecar();
       await settle();
       expect(availability.source, YouTubeSource.local);
 
       local.config.value = YtDlpConfig()
         ..customBinaryPath = fake.path
-        ..preferUploader = true;
+        ..preferSidecar = true;
       await availability.refresh();
-      expect(availability.source, YouTubeSource.uploader);
+      expect(availability.source, YouTubeSource.sidecar);
     });
 
-    test('an uploader that is down does not take the working local yt-dlp with it', () async {
+    test('a sidecar that is down does not take the working local yt-dlp with it', () async {
       useLocal();
-      useUploader();
-      uploaderReply = (_) async => throw const SocketException('refused');
+      useSidecar();
+      sidecarReply = (_) async => throw const SocketException('refused');
       await settle();
 
       expect(availability.source, YouTubeSource.local);
     });
 
-    test('an uploader the user switched off for YouTube is ignored even if it could serve it', () async {
+    test('a sidecar the user switched off for YouTube is ignored even if it could serve it', () async {
       useLocal(installed: false);
-      useUploader();
-      env.updateSettings((s) => s.uploaderYtProxy = false);
+      useSidecar();
+      env.updateSettings((s) => s.sidecarYtProxy = false);
       await settle();
 
       expect(availability.source, YouTubeSource.none);
-      expect(uploaderRequests, isEmpty, reason: 'and it is not even contacted');
+      expect(sidecarRequests, isEmpty, reason: 'and it is not even contacted');
     });
 
     test('nothing works: unavailable, and each reason is spelled out', () async {
       useLocal(installed: false);
-      useUploader(ytdlp: false);
+      useSidecar(ytdlp: false);
       await settle();
 
       final status = availability.status.value;
@@ -165,32 +165,32 @@ void main() {
 
     test('a rejected token is named as the problem', () async {
       useLocal(installed: false);
-      useUploader();
-      uploaderReply = (_) async => _json(401, {'error': 'invalid', 'code': 'unauthorized', 'component': 'auth'});
+      useSidecar();
+      sidecarReply = (_) async => _json(401, {'error': 'invalid', 'code': 'unauthorized', 'component': 'auth'});
       await settle();
 
       expect(availability.status.value.problems.join(' '), contains('token'));
     });
 
-    test('recovers by itself when the uploader comes back', () async {
+    test('recovers by itself when the sidecar comes back', () async {
       useLocal(installed: false);
-      useUploader();
-      uploaderReply = (_) async => throw const SocketException('refused');
+      useSidecar();
+      sidecarReply = (_) async => throw const SocketException('refused');
       await settle();
       expect(availability.source, YouTubeSource.none);
 
-      useUploader();
+      useSidecar();
       await availability.refresh();
-      expect(availability.source, YouTubeSource.uploader);
+      expect(availability.source, YouTubeSource.sidecar);
     });
 
     test('overlapping refreshes collapse instead of piling up', () async {
       useLocal(installed: false);
-      useUploader();
+      useSidecar();
 
       await Future.wait([for (var i = 0; i < 6; i++) availability.refresh()]);
 
-      final probes = uploaderRequests.where((r) => r.url.path.endsWith('/capabilities')).length;
+      final probes = sidecarRequests.where((r) => r.url.path.endsWith('/capabilities')).length;
       expect(probes, lessThanOrEqualTo(2), reason: 'one in flight plus at most one follow-up');
     });
   });
@@ -198,7 +198,7 @@ void main() {
   group('searching', () {
     test('through local yt-dlp, using the result count from settings', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       env.updateSettings((s) => s.youtubeResultCount = 33);
       await settle();
 
@@ -211,23 +211,23 @@ void main() {
       expect(fake.operations.single.last, 'ytsearch33:daft punk');
     });
 
-    test('through the uploader, passing the limit on', () async {
+    test('through the sidecar, passing the limit on', () async {
       useLocal(installed: false);
-      useUploader();
+      useSidecar();
       env.updateSettings((s) => s.youtubeResultCount = 12);
       await settle();
 
       final results = await youtube.search('anything');
 
       expect(results.single.name, 'From Server');
-      final request = uploaderRequests.lastWhere((r) => r.url.path.endsWith('/search'));
+      final request = sidecarRequests.lastWhere((r) => r.url.path.endsWith('/search'));
       expect(request.url.queryParameters, {'q': 'anything', 'limit': '12'});
       expect(request.headers['Authorization'], 'Bearer tok');
     });
 
     test('the result count is kept within sane bounds', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       env.updateSettings((s) => s.youtubeResultCount = 1000);
       await settle();
 
@@ -238,7 +238,7 @@ void main() {
 
     test('a pasted link is looked up, not searched for', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
 
       final results = await youtube.search('https://youtu.be/jNQXAC9IVRw');
@@ -257,7 +257,7 @@ void main() {
 
     test('failure is quiet by default and loud on request, in plain words', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
       await fake.setMode('bot');
 
@@ -269,7 +269,7 @@ void main() {
 
     test('with no route at all it says why instead of returning nothing silently', () async {
       useLocal(installed: false);
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
 
       final error = await _catch(() => youtube.search('x', throwOnError: true));
@@ -282,7 +282,7 @@ void main() {
   group('rate limiting', () {
     test('YouTube pushing back pauses background lookups for a while', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
       expect(youtube.isRateLimited, isFalse);
 
@@ -294,7 +294,7 @@ void main() {
 
     test('an unavailable video is not rate limiting', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
       await fake.setMode('unavailable');
 
@@ -307,7 +307,7 @@ void main() {
   group('playing', () {
     test('locally: a direct https address and the container', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
       final track = (await youtube.search('rick')).first;
 
@@ -318,9 +318,9 @@ void main() {
       expect(stream?.headers, isEmpty);
     });
 
-    test('via the uploader: the relay address, with the token', () async {
+    test('via the sidecar: the relay address, with the token', () async {
       useLocal(installed: false);
-      useUploader();
+      useSidecar();
       await settle();
       final track = (await youtube.search('x')).single;
 
@@ -332,7 +332,7 @@ void main() {
 
     test('a failure to resolve returns null and can be explained', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
       final track = (await youtube.search('rick')).first;
       await fake.setMode('unavailable');
@@ -345,7 +345,7 @@ void main() {
   group('pictures', () {
     test('locally: straight from YouTube\'s image server, no credentials', () async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
       final track = (await youtube.search('rick')).first;
 
@@ -353,9 +353,9 @@ void main() {
       expect(youtube.imageHeaders, isEmpty);
     });
 
-    test('via the uploader: relayed, so this device never contacts Google, with the token', () async {
+    test('via the sidecar: relayed, so this device never contacts Google, with the token', () async {
       useLocal(installed: false);
-      useUploader();
+      useSidecar();
       await settle();
       final track = (await youtube.search('x')).single;
 
@@ -368,7 +368,7 @@ void main() {
   group('home shelves', () {
     setUp(() async {
       useLocal();
-      useUploader(want: false);
+      useSidecar(want: false);
       await settle();
     });
 
@@ -425,15 +425,15 @@ void main() {
       expect(shelves.map((s) => s.title), ['New this week']);
     });
 
-    test('through the uploader, the chart comes from its trending feed', () async {
+    test('through the sidecar, the chart comes from its trending feed', () async {
       GetIt.instance<LocalYtDlpService>().config.value = YtDlpConfig()..customBinaryPath = '${env.dir.path}/gone';
-      useUploader();
+      useSidecar();
       await settle();
 
       final shelves = await youtube.homeShelves();
 
       expect(shelves.first.tracks.single.name, 'Server Hit');
-      expect(uploaderRequests.any((r) => r.url.path.endsWith('/trending')), isTrue);
+      expect(sidecarRequests.any((r) => r.url.path.endsWith('/trending')), isTrue);
     });
   });
 }
